@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Smart Lens AI</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --glass: rgba(118, 118, 122, 0.56);
+      --glass-strong: rgba(132, 132, 138, 0.64);
+      --glass-dark: rgba(34, 34, 38, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --text: #FFFFFF;
+      --muted: rgba(255, 255, 255, 0.72);
+      --subtle: rgba(255, 255, 255, 0.48);
+      --cyan: #38D4FF;
+      --green: #34C759;
+      --red: #FF453A;
+      --radius-lg: 28px;
+      --radius-md: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select, .selectable {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* Fullscreen Live Camera Viewfinder Layer */
+    #cameraBg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    #cameraBg.active {
+      opacity: 1;
+    }
+
+    .bg-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.72) 72%, rgba(0,0,0,0.92) 100%);
+    }
+
+    /* Top Indicator Dot (#34C759) matching screenshot */
+    .cam-dot {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.22);
+      z-index: 15;
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+    .cam-dot.live {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(52, 199, 89, 0.8);
+    }
+
+    /* Subtle status hint in upper viewfinder area */
+    .home-top-bar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 42px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+    }
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(28, 28, 30, 0.65);
+      border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill-status.btn {
+      cursor: pointer;
+    }
+    .pill-status.btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Home Frosted Dock Layout */
+    #homeScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 16px 14px 22px;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #homeScreen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+    }
+
+    .card-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .glass-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--glass);
+      backdrop-filter: blur(26px) saturate(140%);
+      -webkit-backdrop-filter: blur(26px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .glass-card:active {
+      transform: scale(0.97);
+      background: var(--glass-strong);
+    }
+
+    /* Top Full-Width Card: Quét tài liệu */
+    .card-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 120px;
+      padding: 20px 22px;
+    }
+    .card-hero-text {
+      max-width: 68%;
+    }
+    .card-hero-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      margin-bottom: 6px;
+    }
+    .card-hero-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-icon-wrap {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .scan-laser {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 4.5px;
+      border-radius: 4px;
+      background: var(--cyan);
+      box-shadow: 0 0 12px rgba(56, 212, 255, 0.95), 0 0 24px rgba(56, 212, 255, 0.5);
+      animation: laserSweep 2.4s ease-in-out infinite;
+    }
+    @keyframes laserSweep {
+      0%, 100% { top: 24px; opacity: 0.9; }
+      50% { top: 49px; opacity: 1; }
+    }
+
+    /* 2x2 Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .card-tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 136px;
+      padding: 16px 18px 18px;
+    }
+    .tile-icon {
+      width: 28px;
+      height: 28px;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+    .tile-title {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.22;
+      margin-bottom: 4px;
+      letter-spacing: -0.2px;
+    }
+    .tile-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bottom Circular Controls */
+    .bottom-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 4px 12px 2px;
+    }
+    .circle-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    .circle-btn:active {
+      transform: scale(0.92);
+    }
+    .circle-gear {
+      background: rgba(70, 70, 74, 0.72);
+      border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: #fff;
+    }
+    .circle-close {
+      background: #FFFFFF;
+      color: #111111;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+    }
+
+    /* Feature Sheet Overlay */
+    .sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.94);
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .sheet.open {
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      background: rgba(16, 16, 18, 0.92);
+      flex-shrink: 0;
+    }
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .icon-btn {
+      min-width: 38px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .icon-btn:active {
+      background: rgba(255,255,255,0.18);
+    }
+
+    .sheet-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Reusable Panel Controls */
+    .panel {
+      background: rgba(34, 34, 38, 0.85);
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 20px;
+      padding: 14px;
+    }
+
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 290px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #0a0a0c;
+      border: 1px solid rgba(255,255,255,0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cam-stage video, .cam-stage img, .cam-stage canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .cam-stage video {
+      object-fit: cover;
+    }
+    .qr-guide {
+      position: absolute;
+      width: 66%;
+      max-width: 200px;
+      aspect-ratio: 1;
+      border: 2.5px solid var(--cyan);
+      border-radius: 18px;
+      box-shadow: 0 0 0 999px rgba(0,0,0,0.45);
+      pointer-events: none;
+    }
+    .qr-guide .scan-laser {
+      left: 8px;
+      right: 8px;
+      animation: qrLaser 2s ease-in-out infinite;
+    }
+    @keyframes qrLaser {
+      0%, 100% { top: 10%; }
+      50% { top: 86%; }
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      flex: 1;
+      min-width: 110px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .btn-primary {
+      background: var(--cyan);
+      color: #000;
+      border-color: var(--cyan);
+    }
+    .btn-green {
+      background: var(--green);
+      color: #000;
+      border-color: var(--green);
+    }
+    .btn-danger {
+      background: rgba(255, 69, 58, 0.18);
+      color: #ff6961;
+      border-color: rgba(255, 69, 58, 0.35);
+    }
+    .btn-sm {
+      flex: none;
+      min-width: auto;
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      border-radius: 10px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(255,255,255,0.06);
+      padding: 4px;
+      border-radius: 14px;
+    }
+    .tab-btn {
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    input[type="text"], input[type="password"], textarea, select {
+      width: 100%;
+      background: rgba(12, 12, 14, 0.9);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px;
+      color: #fff;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--cyan);
+    }
+    textarea {
+      min-height: 94px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .result-box {
+      background: rgba(15, 15, 18, 0.92);
+      border: 1px solid rgba(56, 212, 255, 0.25);
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .result-box.error {
+      border-color: rgba(255, 69, 58, 0.5);
+      color: #ff8e88;
+    }
+
+    .thumbs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .thumb-item {
+      position: relative;
+      width: 66px;
+      height: 82px;
+      border-radius: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .thumb-item.active {
+      border-color: var(--cyan);
+    }
+    .thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .thumb-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: rgba(56, 212, 255, 0.2);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .history-item {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      margin-bottom: 8px;
+    }
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--subtle);
+      margin-bottom: 6px;
+    }
+    .history-text {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 110px;
+      overflow: hidden;
+    }
+
+    .qr-preview-box {
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+      background: #fff;
+      border-radius: 16px;
+      margin-top: 8px;
+    }
+    .qr-preview-box canvas, .qr-preview-box img {
+      max-width: 210px;
+      height: auto;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(0,0,0,0.25);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 92px;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(28, 28, 32, 0.94);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.22s;
+      z-index: 999;
+      max-width: 88vw;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .flash {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 99;
+      transition: opacity 0.14s ease-out;
+    }
+    .flash.on { opacity: 0.7; }
+
+    .hidden { display: none !important; }
+    .small-note { font-size: 12px; color: var(--subtle); line-height: 1.45; }
+    .divider { height: 1px; background: rgba(255,255,255,0.09); margin: 8px 0; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+  <video id="cameraBg" autoplay playsinline muted></video>
+  <div class="bg-vignette"></div>
+  <div class="cam-dot" id="camDot" title="Trạng thái camera"></div>
+  <div class="flash" id="flash"></div>
+
+  <!-- Home Top Status -->
+  <div class="home-top-bar" id="homeTopBar">
+    <div class="pill-status btn" id="btnToggleCamHome">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      <span id="camStatusText">Camera</span>
+    </div>
+    <div class="pill-status btn" id="btnApiBadge" onclick="openSheet('settings')">
+      <span id="apiStatusText">Chưa gắn API</span>
+    </div>
+  </div>
+
+  <!-- Home Screen matching uploaded layout -->
+  <main id="homeScreen">
+    <div class="card-stack">
+      <!-- Top Full-Width Hero Card -->
+      <button class="glass-card card-hero" onclick="openSheet('doc')">
+        <div class="card-hero-text">
+          <div class="card-hero-title">Quét tài liệu</div>
+          <div class="card-hero-sub">Dễ dàng quét nhanh HD và quét hàng loạt</div>
+        </div>
+        <div class="hero-icon-wrap" aria-hidden="true">
+          <svg width="76" height="76" viewBox="0 0 76 76" fill="none">
+            <path d="M12 27V21C12 16.029 16.029 12 21 12H27" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
+            <path d="M49 12H55C59.971 12 64 16.029 64 21V27" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
+            <path d="M12 49V55C12 59.971 16.029 64 21 64H27" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
+            <path d="M49 64H55C59.971 64 64 59.971 64 55V49" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
+            <rect x="26" y="25" width="24" height="5" rx="2.5" fill="rgba(255,255,255,0.45)"/>
+            <rect x="26" y="34" width="24" height="5" rx="2.5" fill="rgba(255,255,255,0.32)"/>
+            <rect x="26" y="45" width="20" height="5" rx="2.5" fill="rgba(255,255,255,0.45)"/>
+          </svg>
+          <div class="scan-laser"></div>
+        </div>
+      </button>
+
+      <!-- 2x2 Grid -->
+      <div class="card-grid">
+        <button class="glass-card card-tile" onclick="openSheet('obj')">
+          <div>
+            <svg class="tile-icon" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9"/>
+              <path d="M19 4h2.5A2.5 2.5 0 0 1 24 6.5V9"/>
+              <path d="M4 19v2.5A2.5 2.5 0 0 0 6.5 24H9"/>
+              <path d="M19 24h2.5a2.5 2.5 0 0 0 2.5-2.5V19"/>
+              <path d="M14 8.5l4.8 2.75v5.5L14 19.5l-4.8-2.75v-5.5L14 8.5z"/>
+              <path d="M14 14l4.8-2.75M14 14v5.5M14 14l-4.8-2.75"/>
+            </svg>
+            <div class="tile-title">Nhận dạng vật thể</div>
+          </div>
+          <div class="tile-sub">Bách khoa toàn thư/...</div>
+        </button>
+
+        <button class="glass-card card-tile" onclick="openSheet('translate')">
+          <div>
+            <svg class="tile-icon" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="13" height="12" rx="2.5"/>
+              <path d="M7.5 13l2-6 2 6M8.1 11.2h2.8"/>
+              <rect x="12" y="12" width="13" height="12" rx="2.5" fill="rgba(255,255,255,0.22)"/>
+              <path d="M15.5 16h6M18.5 14.2v1.8M16 21c1.8-.9 3.2-2.6 4-5M16.8 17.5c.8 1.5 2.1 2.7 3.7 3.5"/>
+            </svg>
+            <div class="tile-title">Dịch</div>
+          </div>
+          <div class="tile-sub">Quét nhanh văn bản tiếng Việt</div>
+        </button>
+
+        <button class="glass-card card-tile" onclick="openSheet('qr')">
+          <div>
+            <svg class="tile-icon" viewBox="0 0 28 28" fill="currentColor">
+              <path d="M4 4h8v8H4V4zm2.5 2.5v3h3v-3h-3zM16 4h8v8h-8V4zm2.5 2.5v3h3v-3h-3zM4 16h8v8H4v-8zm2.5 2.5v3h3v-3h-3zM16 16h3v3h-3v-3zm5 0h3v3h-3v-3zm-2.5 2.5h3v3h-3v-3zM16 21h3v3h-3v-3zm5 0h3v3h-3v-3z"/>
+            </svg>
+            <div class="tile-title">Quét mã</div>
+          </div>
+          <div class="tile-sub">Dễ dàng truy cập dịch vụ</div>
+        </button>
+
+        <button class="glass-card card-tile" onclick="openSheet('wifi')">
+          <div>
+            <svg class="tile-icon" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M4 11.2a16 16 0 0 1 20 0"/>
+              <path d="M7.6 15.2a10.6 10.6 0 0 1 12.8 0"/>
+              <path d="M11.2 19.2a5.2 5.2 0 0 1 5.6 0"/>
+              <circle cx="14" cy="22.8" r="1.4" fill="currentColor" stroke="none"/>
+            </svg>
+            <div class="tile-title">Kết nối với Wi-Fi</div>
+          </div>
+          <div class="tile-sub">Chụp nhanh để tự động kết nối</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Circles: Settings & Close -->
+    <div class="bottom-controls">
+      <button class="circle-btn circle-gear" onclick="openSheet('settings')" aria-label="Cài đặt">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.14 7.14 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.41h-3.84a.49.49 0 0 0-.49.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0-.05.94c0 .32.02.63.05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.49.41h3.84c.24 0 .44-.17.49-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+        </svg>
+      </button>
+      <button class="circle-btn circle-close" onclick="handleCloseApp()" aria-label="Đóng ứng dụng">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- Hidden file pickers -->
+  <input type="file" id="pickerDoc" accept="image/*" multiple />
+  <input type="file" id="pickerObj" accept="image/*" />
+  <input type="file" id="pickerTranslate" accept="image/*" />
+  <input type="file" id="pickerQr" accept="image/*" />
+  <input type="file" id="pickerWifi" accept="image/*" />
+
+  <!-- ================= SHEET 1: QUÉT TÀI LIỆU ================= -->
+  <section class="sheet" id="sheet-doc">
+    <header class="sheet-header">
+      <button class="icon-btn" onclick="closeSheet()">←</button>
+      <div class="sheet-title">Quét tài liệu</div>
+      <button class="icon-btn" onclick="clearDocs()">Xóa</button>
+    </header>
+    <div class="sheet-body">
+      <div class="cam-stage" id="docStage">
+        <video id="docVideo" autoplay playsinline muted></video>
+        <canvas id="docCanvas" class="hidden"></canvas>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="captureFromStage('doc')">Chụp trang</button>
+        <button class="btn" onclick="document.getElementById('pickerDoc').click()">Chọn ảnh</button>
+      </div>
+
+      <div id="docBatchPanel" class="panel hidden">
+        <div class="flex-between" style="margin-bottom:8px;">
+          <strong style="font-size:13.5px;">Danh sách trang (<span id="docCount">0</span>)</strong>
+          <button class="btn btn-sm" onclick="toggleDocPreviewMode()" id="docModeBtn">Xem camera</button>
+        </div>
+        <div class="thumbs" id="docThumbs"></div>
+        <div class="divider"></div>
+        <label class="field-label">Bộ lọc & Xoay ảnh</label>
+        <div class="chip-row" style="margin-bottom:10px;">
+          <button class="chip active" data-filter="none" onclick="setDocFilter('none')">Gốc</button>
+          <button class="chip" data-filter="hd" onclick="setDocFilter('hd')">HD Sắc nét</button>
+          <button class="chip" data-filter="bw" onclick="setDocFilter('bw')">Đen trắng</button>
+          <button class="chip" data-filter="contrast" onclick="setDocFilter('contrast')">Tương phản cao</button>
+          <button class="chip" onclick="rotateDoc()">↻ Xoay 90°</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="saveCurrentDocImage()">Lưu ảnh PNG</button>
+          <button class="btn btn-primary" id="btnDocOcr" onclick="runDocOcr()">Trích xuất OCR</button>
+        </div>
+      </div>
+
+      <div id="docResultPanel" class="panel hidden">
+        <div class="flex-between" style="margin-bottom:8px;">
+          <strong style="font-size:14px;">Văn bản OCR</strong>
+          <div class="btn-row" style="flex:none;">
+            <button class="btn btn-sm" onclick="copyValue(document.getElementById('docOcrText').innerText)">Copy</button>
+            <button class="btn btn-sm" onclick="saveDocOcrTxt()">Lưu TXT</button>
+          </div>
+        </div>
+        <div class="result-box selectable" id="docOcrText"></div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-primary" onclick="sendDocToTranslate()">Chuyển sang Dịch Việt</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SHEET 2: NHẬN DẠNG VẬT THỂ ================= -->
+  <section class="sheet" id="sheet-obj">
+    <header class="sheet-header">
+      <button class="icon-btn" onclick="closeSheet()">←</button>
+      <div class="sheet-title">Nhận dạng vật thể</div>
+      <button class="icon-btn" onclick="resetObj()">Mới</button>
+    </header>
+    <div class="sheet-body">
+      <div class="cam-stage">
+        <video id="objVideo" autoplay playsinline muted></video>
+        <img id="objPreview" class="hidden" alt="Ảnh vật thể" />
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="captureFromStage('obj')">Chụp nhận dạng</button>
+        <button class="btn" onclick="document.getElementById('pickerObj').click()">Chọn ảnh</button>
+      </div>
+      <div id="objResultPanel" class="panel hidden">
+        <div class="flex-between" style="margin-bottom:8px;">
+          <strong style="font-size:14px;">Bách khoa toàn thư AI</strong>
+          <div class="btn-row" style="flex:none;">
+            <button class="btn btn-sm" onclick="speakText(document.getElementById('objResultText').innerText, 'vi')">Nghe</button>
+            <button class="btn btn-sm" onclick="copyValue(document.getElementById('objResultText').innerText)">Copy</button>
+          </div>
+        </div>
+        <div class="result-box selectable" id="objResultText"></div>
+        <div class="divider"></div>
+        <label class="field-label">Hỏi đáp thêm về vật thể này</label>
+        <div class="btn-row">
+          <input type="text" id="objFollowInput" placeholder="VD: Công dụng, cách bảo quản, giá tham khảo..." style="flex:1;" />
+          <button class="btn btn-sm btn-primary" onclick="askObjFollowUp()">Hỏi</button>
+        </div>
+        <div id="objFollowOut" class="result-box selectable hidden" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SHEET 3: DỊCH TIẾNG VIỆT ================= -->
+  <section class="sheet" id="sheet-translate">
+    <header class="sheet-header">
+      <button class="icon-btn" onclick="closeSheet()">←</button>
+      <div class="sheet-title">Dịch tiếng Việt</div>
+      <button class="icon-btn" onclick="stopSpeech()">Dừng đọc</button>
+    </header>
+    <div class="sheet-body">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabTransCam" onclick="switchTransTab('cam')">Quét ảnh / Camera</button>
+        <button class="tab-btn" id="tabTransText" onclick="switchTransTab('text')">Nhập văn bản</button>
+      </div>
+
+      <div class="panel grid-2">
+        <div>
+          <label class="field-label">Ngôn ngữ nguồn</label>
+          <select id="transSrcLang">
+            <option value="Tự nhận diện">Tự nhận diện</option>
+            <option value="Tiếng Trung">Tiếng Trung</option>
+            <option value="Tiếng Anh">Tiếng Anh</option>
+            <option value="Tiếng Nhật">Tiếng Nhật</option>
+            <option value="Tiếng Hàn">Tiếng Hàn</option>
+            <option value="Tiếng Việt">Tiếng Việt</option>
+            <option value="Tiếng Nga">Tiếng Nga</option>
+            <option value="Tiếng Pháp">Tiếng Pháp</option>
+            <option value="Tiếng Đức">Tiếng Đức</option>
+            <option value="Tiếng Thái">Tiếng Thái</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Dịch sang</label>
+          <select id="transDstLang">
+            <option value="Tiếng Việt" selected>Tiếng Việt</option>
+            <option value="Tiếng Anh">Tiếng Anh</option>
+            <option value="Tiếng Trung">Tiếng Trung</option>
+            <option value="Tiếng Nhật">Tiếng Nhật</option>
+            <option value="Tiếng Hàn">Tiếng Hàn</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="transCamBox">
+        <div class="cam-stage">
+          <video id="transVideo" autoplay playsinline muted></video>
+          <img id="transPreview" class="hidden" alt="Ảnh dịch" />
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-primary" onclick="captureFromStage('translate')">Chụp & Dịch</button>
+          <button class="btn" onclick="document.getElementById('pickerTranslate').click()">Chọn ảnh</button>
+          <button class="btn btn-sm" onclick="document.getElementById('transPreview').classList.add('hidden');document.getElementById('transVideo').classList.remove('hidden');">Camera</button>
+        </div>
+      </div>
+
+      <div id="transTextBox" class="panel hidden">
+        <label class="field-label">Văn bản cần dịch</label>
+        <textarea id="transInputText" placeholder="Nhập hoặc dán nội dung tiếng Trung / Anh / Nhật / Hàn..."></textarea>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn" onclick="document.getElementById('transInputText').value=''">Xóa</button>
+          <button class="btn btn-primary" id="btnTransTextRun" onclick="runTextTranslate()">Dịch ngay</button>
+        </div>
+      </div>
+
+      <div id="transResultPanel" class="panel hidden">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <strong style="font-size:13.5px; color:var(--cyan);">Bản dịch</strong>
+          <div class="btn-row" style="flex:none;">
+            <button class="btn btn-sm" onclick="speakTrans()">Nghe</button>
+            <button class="btn btn-sm" onclick="copyValue(lastTransResult)">Copy</button>
+            <button class="btn btn-sm" onclick="shareValue('Bản dịch Smart Lens AI', lastTransResult)">Chia sẻ</button>
+          </div>
+        </div>
+        <div class="result-box selectable" id="transResultText"></div>
+        <div id="transOrigWrap" class="hidden" style="margin-top:10px;">
+          <label class="field-label">Văn bản gốc phát hiện</label>
+          <div class="result-box selectable" id="transOrigText" style="border-color:rgba(255,255,255,0.12); color:var(--muted); font-size:13px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SHEET 4: QUÉT MÃ QR ================= -->
+  <section class="sheet" id="sheet-qr">
+    <header class="sheet-header">
+      <button class="icon-btn" onclick="closeSheet()">←</button>
+      <div class="sheet-title">Quét mã QR / Barcode</div>
+      <button class="icon-btn" onclick="toggleQrLive()" id="btnQrPause">Tạm dừng</button>
+    </header>
+    <div class="sheet-body">
+      <div class="cam-stage">
+        <video id="qrVideo" autoplay playsinline muted></video>
+        <div class="qr-guide"><div class="scan-laser"></div></div>
+      </div>
+      <canvas id="qrWorkCanvas" class="hidden"></canvas>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="captureQrAiFallback()">Quét AI từ Camera</button>
+        <button class="btn" onclick="document.getElementById('pickerQr').click()">Chọn ảnh mã</button>
+      </div>
+      <div class="small-note" id="qrStatusHint">Đang tự động quét mã QR qua camera (BarcodeDetector / jsQR)...</div>
+      <div id="qrResultPanel" class="panel hidden">
+        <div class="flex-between" style="margin-bottom:8px;">
+          <strong style="font-size:14px; color:var(--green);" id="qrResultType">Đã giải mã</strong>
+          <button class="btn btn-sm" onclick="copyValue(lastQrRaw)">Copy</button>
+        </div>
+        <div class="result-box selectable" id="qrResultText"></div>
+        <div class="btn-row" id="qrActions" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SHEET 5: KẾT NỐI WI-FI ================= -->
+  <section class="sheet" id="sheet-wifi">
+    <header class="sheet-header">
+      <button class="icon-btn" onclick="closeSheet()">←</button>
+      <div class="sheet-title">Kết nối Wi-Fi</div>
+      <button class="icon-btn" onclick="openNativeWifiSettings()">Cài đặt</button>
+    </header>
+    <div class="sheet-body">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabWifiScan" onclick="switchWifiTab('scan')">Quét nhãn / QR</button>
+        <button class="tab-btn" id="tabWifiGen" onclick="switchWifiTab('gen')">Tạo QR chia sẻ</button>
+      </div>
+
+      <div id="wifiScanBox">
+        <div class="cam-stage">
+          <video id="wifiVideo" autoplay playsinline muted></video>
+          <img id="wifiPreview" class="hidden" alt="Ảnh Wi-Fi" />
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-primary" onclick="captureFromStage('wifi')">Chụp nhãn Wi-Fi</button>
+          <button class="btn" onclick="document.getElementById('pickerWifi').click()">Chọn ảnh</button>
+          <button class="btn btn-sm" onclick="document.getElementById('wifiPreview').classList.add('hidden');document.getElementById('wifiVideo').classList.remove('hidden');startWifiScanLoop();">Quét lại</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <label class="field-label">Tên mạng (SSID)</label>
+        <input type="text" id="wifiSsid" placeholder="Ví dụ: Home_5G" />
+        <div style="height:10px;"></div>
+        <label class="field-label">Mật khẩu</label>
+        <div style="display:flex; gap:8px;">
+          <input type="password" id="wifiPass" placeholder="Để trống nếu mạng mở" style="flex:1;" />
+          <button class="btn btn-sm" onclick="togglePassVis('wifiPass')">Hiện</button>
+        </div>
+        <div style="height:10px;"></div>
+        <label class="field-label">Bảo mật</label>
+        <select id="wifiSec">
+          <option value="WPA" selected>WPA / WPA2</option>
+          <option value="WPA3">WPA3 / SAE</option>
+          <option value="WEP">WEP</option>
+          <option value="nopass">Không mật khẩu</option>
+        </select>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-green" onclick="connectWifiNative()">Kết nối ngay</button>
+          <button class="btn" onclick="copyValue(document.getElementById('wifiPass').value)">Copy MK</button>
+          <button class="btn btn-primary" onclick="generateWifiQr()">Tạo QR</button>
+        </div>
+        <div id="wifiQrWrap" class="hidden" style="margin-top:12px;">
+          <div class="qr-preview-box" id="wifiQrCanvasHost"></div>
+          <div class="btn-row" style="margin-top:10px;">
+            <button class="btn" onclick="saveWifiQrPng()">Lưu ảnh QR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SHEET 6: CÀI ĐẶT & LỊCH SỬ ================= -->
+  <section class="sheet" id="sheet-settings">
+    <header class="sheet-header">
+      <button class="icon-btn" onclick="closeSheet()">←</button>
+      <div class="sheet-title">Cài đặt & Lịch sử</div>
+      <div style="width:38px;"></div>
+    </header>
+    <div class="sheet-body">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabSetConfig" onclick="switchSetTab('config')">Cấu hình AI</button>
+        <button class="tab-btn" id="tabSetHist" onclick="switchSetTab('hist')">Lịch sử (<span id="histCount">0</span>)</button>
+      </div>
+
+      <div id="setConfigBox" class="panel" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="field-label">Gemini API Key (Google AI Studio)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="password" id="cfgApiKey" placeholder="AIza..." style="flex:1;" />
+            <button class="btn btn-sm" onclick="togglePassVis('cfgApiKey')">Hiện</button>
+          </div>
+          <div class="small-note" style="margin-top:4px;">Khóa chỉ lưu cục bộ trong thiết bị và gọi trực tiếp tới API của Google.</div>
+        </div>
+
+        <div>
+          <label class="field-label">Model Vision / Dịch</label>
+          <input type="text" id="cfgModel" list="modelSuggestions" value="gemini-3.8-flash" />
+          <datalist id="modelSuggestions">
+            <option value="gemini-3.8-flash"></option>
+            <option value="gemini-3.6-flash"></option>
+            <option value="gemini-3.1-flash-lite"></option>
+          </datalist>
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="btn btn-sm" onclick="fetchAvailableModels()">Tải danh sách model khả dụng</button>
+            <button class="btn btn-sm" onclick="testGeminiConnection()">Kiểm tra API</button>
+          </div>
+          <div id="modelListMsg" class="small-note" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <label class="field-label">Camera mặc định</label>
+          <select id="cfgFacing">
+            <option value="environment">Camera sau (khuyên dùng)</option>
+            <option value="user">Camera trước</option>
+          </select>
+        </div>
+        <div class="flex-between">
+          <span style="font-size:14px;">Tự bật camera nền ở màn hình chính</span>
+          <input type="checkbox" id="cfgAutoCam" checked style="width:20px; height:20px;" />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveSettings()">Lưu cài đặt</button>
+        </div>
+      </div>
+
+      <div id="setHistBox" class="hidden">
+        <div class="flex-between" style="margin-bottom:8px;">
+          <strong style="font-size:14px;">Lịch sử quét cục bộ</strong>
+          <button class="btn btn-sm btn-danger" onclick="clearHistory()">Xóa tất cả</button>
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ============== STORAGE & BRIDGE ==============
+    const STORAGE_CFG = 'smartlens_cfg_v1';
+    const STORAGE_HIST = 'smartlens_hist_v1';
+    const hasAndroid = () => typeof window.AndroidBridge !== 'undefined' && window.AndroidBridge !== null;
+
+    let cfg = {
+      apiKey: '',
+      model: 'gemini-3.8-flash',
+      facing: 'environment',
+      autoCam: true
+    };
+    let historyItems = [];
+    let currentSheet = null;
+    let activeStream = null;
+    let camEnabled = false;
+
+    // Feature states
+    let docPages = []; // { rawDataUrl, filter, rotation, processedDataUrl }
+    let docIdx = -1;
+    let docShowCamera = true;
+    let objImageData = null;
+    let objLastAnswer = '';
+    let lastTransResult = '';
+    let lastTransLangCode = 'vi';
+    let lastQrRaw = '';
+    let qrLoopTimer = null;
+    let qrPaused = false;
+    let lastWifiQrDataUrl = '';
+    let wifiScanTimer = null;
+
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_CFG) || '{}');
+        cfg = Object.assign(cfg, s);
+      } catch (_) {}
+      try {
+        historyItems = JSON.parse(localStorage.getItem(STORAGE_HIST) || '[]');
+        if (!Array.isArray(historyItems)) historyItems = [];
+      } catch (_) { historyItems = []; }
+      syncSettingsUi();
+      renderHistory();
+      updateBadges();
+    }
+
+    function saveSettings() {
+      cfg.apiKey = document.getElementById('cfgApiKey').value.trim();
+      cfg.model = document.getElementById('cfgModel').value.trim() || 'gemini-3.8-flash';
+      cfg.facing = document.getElementById('cfgFacing').value;
+      cfg.autoCam = document.getElementById('cfgAutoCam').checked;
+      localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
+      updateBadges();
+      toast('Đã lưu cài đặt');
+      if (cfg.autoCam && !currentSheet) {
+        startCamera();
+      } else if (!cfg.autoCam && !currentSheet) {
+        stopCamera();
+      }
+    }
+
+    function syncSettingsUi() {
+      document.getElementById('cfgApiKey').value = cfg.apiKey || '';
+      document.getElementById('cfgModel').value = cfg.model || 'gemini-3.8-flash';
+      document.getElementById('cfgFacing').value = cfg.facing || 'environment';
+      document.getElementById('cfgAutoCam').checked = cfg.autoCam !== false;
+    }
+
+    function updateBadges() {
+      const apiText = document.getElementById('apiStatusText');
+      if (cfg.apiKey) {
+        apiText.textContent = cfg.model;
+        apiText.parentElement.style.color = '#38D4FF';
+      } else {
+        apiText.textContent = 'Gắn API Key';
+        apiText.parentElement.style.color = 'rgba(255,255,255,0.72)';
+      }
+    }
+
+    function addHistory(type, title, body) {
+      historyItems.unshift({
+        id: Date.now(),
+        type,
+        title,
+        body: String(body || '').slice(0, 4000),
+        ts: new Date().toLocaleString('vi-VN')
+      });
+      if (historyItems.length > 50) historyItems.length = 50;
+      localStorage.setItem(STORAGE_HIST, JSON.stringify(historyItems));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      document.getElementById('histCount').textContent = historyItems.length;
+      const host = document.getElementById('historyList');
+      if (!historyItems.length) {
+        host.innerHTML = '<div class="small-note" style="text-align:center; padding:24px;">Chưa có lịch sử quét.</div>';
+        return;
+      }
+      host.innerHTML = historyItems.map(item => `
+        <div class="history-item">
+          <div class="history-meta">
+            <span><strong>${escapeHtml(item.title)}</strong> · ${escapeHtml(item.ts)}</span>
+            <span style="display:flex; gap:10px;">
+              <a href="javascript:void(0)" style="color:var(--cyan); text-decoration:none;" onclick="copyHist(${item.id})">Copy</a>
+              <a href="javascript:void(0)" style="color:#ff6961; text-decoration:none;" onclick="delHist(${item.id})">Xóa</a>
+            </span>
+          </div>
+          <div class="history-text selectable">${escapeHtml(item.body)}</div>
+        </div>
+      `).join('');
+    }
+
+    function copyHist(id) {
+      const it = historyItems.find(x => x.id === id);
+      if (it) copyValue(it.body);
+    }
+    function delHist(id) {
+      historyItems = historyItems.filter(x => x.id !== id);
+      localStorage.setItem(STORAGE_HIST, JSON.stringify(historyItems));
+      renderHistory();
+    }
+    function clearHistory() {
+      historyItems = [];
+      localStorage.setItem(STORAGE_HIST, '[]');
+      renderHistory();
+      toast('Đã xóa lịch sử');
+    }
+
+    // ============== UTILITIES ==============
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function triggerFlash() {
+      const f = document.getElementById('flash');
+      f.classList.add('on');
+      if (hasAndroid()) { try { window.AndroidBridge.haptic(); } catch (_) {} }
+      setTimeout(() => f.classList.remove('on'), 120);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function copyValue(text) {
+      if (!text) return;
+      if (hasAndroid()) {
+        const ok = window.AndroidBridge.copyText(String(text));
+        toast(ok ? 'Đã sao chép' : 'Không sao chép được');
+        return;
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => toast('Đã sao chép')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('Đã sao chép');
+    }
+
+    function shareValue(title, text) {
+      if (!text) return;
+      if (hasAndroid()) {
+        window.AndroidBridge.shareText(title, text);
+      } else if (navigator.share) {
+        navigator.share({ title, text }).catch(() => {});
+      } else {
+        copyValue(text);
+      }
+    }
+
+    function speakText(text, lang) {
+      if (!text) return;
+      if (hasAndroid()) {
+        window.AndroidBridge.speak(text.slice(0, 1800), lang || 'vi');
+        toast('Đang đọc...');
+        return;
+      }
+      if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang === 'vi' ? 'vi-VN' : lang;
+        speechSynthesis.speak(u);
+      } else {
+        toast('Thiết bị chưa hỗ trợ đọc TTS');
+      }
+    }
+
+    function stopSpeech() {
+      if (hasAndroid()) window.AndroidBridge.stopSpeak();
+      else if ('speechSynthesis' in window) speechSynthesis.cancel();
+      toast('Đã dừng đọc');
+    }
+
+    function togglePassVis(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function openExternal(url) {
+      if (hasAndroid()) {
+        window.AndroidBridge.openExternalUrl(url);
+      } else {
+        window.open(url, '_blank', 'noopener');
+      }
+    }
+
+    function savePng(dataUrl, filename) {
+      if (hasAndroid()) {
+        const ok = window.AndroidBridge.saveImage(dataUrl, filename);
+        toast(ok ? 'Đã lưu vào Pictures/SmartLensAI' : 'Lưu ảnh thất bại');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      a.click();
+    }
+
+    function saveTxt(content, filename) {
+      if (hasAndroid()) {
+        const ok = window.AndroidBridge.saveText(content, filename);
+        toast(ok ? 'Đã lưu vào Downloads/SmartLensAI' : 'Lưu file thất bại');
+        return;
+      }
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function handleCloseApp() {
+      stopCamera();
+      stopSpeech();
+      if (hasAndroid()) {
+        window.AndroidBridge.closeApp();
+      } else {
+        toast('Đang chạy ở trình duyệt (APK sẽ thoát ứng dụng)');
+      }
+    }
+
+    function langNameToCode(name) {
+      if (name.includes('Việt')) return 'vi';
+      if (name.includes('Anh')) return 'en';
+      if (name.includes('Trung')) return 'zh';
+      if (name.includes('Nhật')) return 'ja';
+      if (name.includes('Hàn')) return 'ko';
+      if (name.includes('Pháp')) return 'fr';
+      if (name.includes('Đức')) return 'de';
+      if (name.includes('Nga')) return 'ru';
+      if (name.includes('Thái')) return 'th';
+      return 'vi';
+    }
+
+    // ============== CAMERA MANAGEMENT ==============
+    async function startCamera() {
+      if (activeStream) {
+        attachStreamToCurrentVideo();
+        return true;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('camStatusText').textContent = 'Không hỗ trợ camera';
+        return false;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: cfg.facing || 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        activeStream = stream;
+        camEnabled = true;
+        document.getElementById('camDot').classList.add('live');
+        document.getElementById('camStatusText').textContent = 'Camera bật';
+        attachStreamToCurrentVideo();
+        return true;
+      } catch (err) {
+        camEnabled = false;
+        document.getElementById('camDot').classList.remove('live');
+        document.getElementById('camStatusText').textContent = 'Bật camera';
+        return false;
+      }
+    }
+
+    function stopCamera() {
+      stopQrLoop();
+      stopWifiScanLoop();
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+      camEnabled = false;
+      document.getElementById('cameraBg').classList.remove('active');
+      document.getElementById('cameraBg').srcObject = null;
+      document.getElementById('camDot').classList.remove('live');
+      document.getElementById('camStatusText').textContent = 'Camera tắt';
+    }
+
+    function attachStreamToCurrentVideo() {
+      if (!activeStream) return;
+      const bg = document.getElementById('cameraBg');
+      if (!currentSheet) {
+        bg.srcObject = activeStream;
+        bg.classList.add('active');
+        return;
+      }
+      bg.classList.remove('active');
+      const map = {
+        doc: 'docVideo',
+        obj: 'objVideo',
+        translate: 'transVideo',
+        qr: 'qrVideo',
+        wifi: 'wifiVideo'
+      };
+      const vidId = map[currentSheet];
+      if (vidId) {
+        const v = document.getElementById(vidId);
+        if (v && v.srcObject !== activeStream) {
+          v.srcObject = activeStream;
+          v.play().catch(() => {});
+        }
+      }
+    }
+
+    document.getElementById('btnToggleCamHome').addEventListener('click', async () => {
+      if (activeStream) {
+        stopCamera();
+        cfg.autoCam = false;
+        localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
+        syncSettingsUi();
+      } else {
+        if (hasAndroid() && !window.AndroidBridge.hasCameraPermission()) {
+          window.AndroidBridge.requestCameraPermission();
+        }
+        await startCamera();
+      }
+    });
+
+    function captureVideoFrame(videoEl, maxSide = 1600, quality = 0.84) {
+      if (!videoEl || videoEl.videoWidth === 0) return null;
+      let w = videoEl.videoWidth;
+      let h = videoEl.videoHeight;
+      if (Math.max(w, h) > maxSide) {
+        const r = maxSide / Math.max(w, h);
+        w = Math.round(w * r);
+        h = Math.round(h * r);
+      }
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d').drawImage(videoEl, 0, 0, w, h);
+      return c.toDataURL('image/jpeg', quality);
+    }
+
+    function compressDataUrl(fileOrDataUrl, maxSide = 1600, quality = 0.84) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (Math.max(w, h) > maxSide) {
+            const r = maxSide / Math.max(w, h);
+            w = Math.round(w * r);
+            h = Math.round(h * r);
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        if (typeof fileOrDataUrl === 'string') {
+          img.src = fileOrDataUrl;
+        } else {
+          const reader = new FileReader();
+          reader.onload = e => img.src = e.target.result;
+          reader.onerror = reject;
+          reader.readAsDataURL(fileOrDataUrl);
+        }
+      });
+    }
+
+    // ============== SHEET NAVIGATION ==============
+    async function openSheet(name) {
+      currentSheet = name;
+      document.getElementById('homeScreen').classList.add('hidden');
+      document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open'));
+      const target = document.getElementById('sheet-' + name);
+      if (target) target.classList.add('open');
+
+      stopQrLoop();
+      stopWifiScanLoop();
+
+      if (['doc', 'obj', 'translate', 'qr', 'wifi'].includes(name)) {
+        const ok = await startCamera();
+        if (ok) attachStreamToCurrentVideo();
+        if (name === 'qr') startQrLoop();
+        if (name === 'wifi') startWifiScanLoop();
+      }
+      if (name === 'settings') {
+        syncSettingsUi();
+        renderHistory();
+      }
+    }
+
+    function closeSheet() {
+      stopQrLoop();
+      stopWifiScanLoop();
+      document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open'));
+      document.getElementById('homeScreen').classList.remove('hidden');
+      currentSheet = null;
+      if (cfg.autoCam) {
+        attachStreamToCurrentVideo();
+      } else {
+        stopCamera();
+      }
+    }
+
+    // Android lifecycle & back hooks
+    window.__handleBackButton = function() {
+      if (currentSheet) {
+        closeSheet();
+        return 'handled';
+      }
+      return 'exit';
+    };
+    window.__onAppPause = function() {
+      stopQrLoop();
+      stopWifiScanLoop();
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+        document.getElementById('camDot').classList.remove('live');
+      }
+    };
+    window.__onAppResume = function() {
+      if (currentSheet && ['doc', 'obj', 'translate', 'qr', 'wifi'].includes(currentSheet)) {
+        startCamera().then(() => {
+          if (currentSheet === 'qr' && !qrPaused) startQrLoop();
+          if (currentSheet === 'wifi') startWifiScanLoop();
+        });
+      } else if (!currentSheet && cfg.autoCam) {
+        startCamera();
+      }
+    };
+    window.__onCameraPermissionGranted = function() {
+      if (cfg.autoCam || currentSheet) {
+        startCamera();
+      }
+    };
+
+    // ============== GEMINI API ==============
+    async function callGemini({ prompt, imageDataUrl = null, jsonMode = false }) {
+      if (!cfg.apiKey) {
+        openSheet('settings');
+        throw new Error('Vui lòng nhập Gemini API Key trong Cài đặt trước khi dùng AI.');
+      }
+      const model = (cfg.model || 'gemini-3.8-flash').replace(/^models\//, '');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+      const parts = [{ text: prompt }];
+      if (imageDataUrl) {
+        const match = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+        if (match) {
+          parts.push({
+            inlineData: {
+              mimeType: match[1],
+              data: match[2]
+            }
+          });
+        }
+      }
+      const body = {
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          temperature: 0.2
+        }
+      };
+      if (jsonMode) {
+        body.generationConfig.responseMimeType = 'application/json';
+      }
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const errMsg = json?.error?.message || `HTTP ${res.status}`;
+        throw new Error(`Lỗi Gemini API: ${errMsg}`);
+      }
+      const text = (json?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+      if (!text) throw new Error('AI không trả về nội dung.');
+      return text;
+    }
+
+    async function fetchAvailableModels() {
+      const key = document.getElementById('cfgApiKey').value.trim();
+      const msg = document.getElementById('modelListMsg');
+      if (!key) { msg.textContent = 'Nhập API Key trước khi tải danh sách model.'; return; }
+      msg.textContent = 'Đang tải danh sách model...';
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || res.status);
+        const list = (data.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+          .map(m => (m.name || '').replace(/^models\//, ''))
+          .filter(n => n.includes('gemini'));
+        const dl = document.getElementById('modelSuggestions');
+        dl.innerHTML = list.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+        msg.textContent = `Tìm thấy ${list.length} model: ${list.slice(0, 6).join(', ')}${list.length > 6 ? '...' : ''}`;
+      } catch (e) {
+        msg.textContent = 'Lỗi tải model: ' + e.message;
+      }
+    }
+
+    async function testGeminiConnection() {
+      const msg = document.getElementById('modelListMsg');
+      cfg.apiKey = document.getElementById('cfgApiKey').value.trim();
+      cfg.model = document.getElementById('cfgModel').value.trim() || 'gemini-3.8-flash';
+      if (!cfg.apiKey) { msg.textContent = 'Chưa nhập API Key.'; return; }
+      const t0 = performance.now();
+      msg.textContent = 'Đang kiểm tra...';
+      try {
+        const reply = await callGemini({ prompt: 'Trả lời ngắn đúng 1 từ: OK' });
+        const ms = Math.round(performance.now() - t0);
+        msg.textContent = `Kết nối OK (${ms} ms): ${reply}`;
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+    }
+
+    // ============== CAPTURE DISPATCHER ==============
+    async function captureFromStage(mode) {
+      if (!activeStream) {
+        const ok = await startCamera();
+        if (!ok) {
+          toast('Chưa có quyền camera. Hãy chọn ảnh từ máy.');
+          return;
+        }
+      }
+      const vidMap = { doc: 'docVideo', obj: 'objVideo', translate: 'transVideo', wifi: 'wifiVideo' };
+      const dataUrl = captureVideoFrame(document.getElementById(vidMap[mode]));
+      if (!dataUrl) {
+        toast('Camera chưa sẵn sàng');
+        return;
+      }
+      triggerFlash();
+      if (mode === 'doc') addDocPage(dataUrl);
+      else if (mode === 'obj') processObjImage(dataUrl);
+      else if (mode === 'translate') processTransImage(dataUrl);
+      else if (mode === 'wifi') processWifiImage(dataUrl);
+    }
+
+    // File pickers bindings
+    document.getElementById('pickerDoc').addEventListener('change', async (e) => {
+      for (const f of Array.from(e.target.files || [])) {
+        const d = await compressDataUrl(f, 1600, 0.86);
+        addDocPage(d);
+      }
+      e.target.value = '';
+    });
+    document.getElementById('pickerObj').addEventListener('change', async (e) => {
+      if (e.target.files?.[0]) processObjImage(await compressDataUrl(e.target.files[0], 1400, 0.84));
+      e.target.value = '';
+    });
+    document.getElementById('pickerTranslate').addEventListener('change', async (e) => {
+      if (e.target.files?.[0]) processTransImage(await compressDataUrl(e.target.files[0], 1600, 0.86));
+      e.target.value = '';
+    });
+    document.getElementById('pickerQr').addEventListener('change', async (e) => {
+      if (e.target.files?.[0]) decodeQrFromImage(await compressDataUrl(e.target.files[0], 1400, 0.9));
+      e.target.value = '';
+    });
+    document.getElementById('pickerWifi').addEventListener('change', async (e) => {
+      if (e.target.files?.[0]) processWifiImage(await compressDataUrl(e.target.files[0], 1400, 0.86));
+      e.target.value = '';
+    });
+
+    // ============== 1. QUÉT TÀI LIỆU ==============
+    function addDocPage(dataUrl) {
+      docPages.push({ rawDataUrl: dataUrl, filter: 'none', rotation: 0, processedDataUrl: dataUrl });
+      docIdx = docPages.length - 1;
+      docShowCamera = false;
+      renderDocState();
+      toast(`Đã thêm trang ${docPages.length}`);
+    }
+
+    function clearDocs() {
+      docPages = [];
+      docIdx = -1;
+      docShowCamera = true;
+      document.getElementById('docResultPanel').classList.add('hidden');
+      renderDocState();
+    }
+
+    function toggleDocPreviewMode() {
+      docShowCamera = !docShowCamera;
+      renderDocState();
+    }
+
+    function setDocFilter(filter) {
+      if (docIdx < 0) return;
+      docPages[docIdx].filter = filter;
+      applyDocTransform(docPages[docIdx]);
+    }
+
+    function rotateDoc() {
+      if (docIdx < 0) return;
+      docPages[docIdx].rotation = (docPages[docIdx].rotation + 90) % 360;
+      applyDocTransform(docPages[docIdx]);
+    }
+
+    function applyDocTransform(page) {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.getElementById('docCanvas');
+        const rot = page.rotation % 360;
+        const swap = rot === 90 || rot === 270;
+        c.width = swap ? img.height : img.width;
+        c.height = swap ? img.width : img.height;
+        const ctx = c.getContext('2d');
+        ctx.save();
+        ctx.translate(c.width / 2, c.height / 2);
+        ctx.rotate(rot * Math.PI / 180);
+        if (page.filter === 'hd') ctx.filter = 'contrast(1.22) brightness(1.06) saturate(1.05)';
+        else if (page.filter === 'bw') ctx.filter = 'grayscale(1) contrast(1.45) brightness(1.08)';
+        else if (page.filter === 'contrast') ctx.filter = 'contrast(1.6) brightness(1.04)';
+        else ctx.filter = 'none';
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        ctx.restore();
+        page.processedDataUrl = c.toDataURL('image/png');
+        renderDocState(true);
+      };
+      img.src = page.rawDataUrl;
+    }
+
+    function renderDocState(skipTransform = false) {
+      const panel = document.getElementById('docBatchPanel');
+      const v = document.getElementById('docVideo');
+      const c = document.getElementById('docCanvas');
+      document.getElementById('docCount').textContent = docPages.length;
+
+      if (!docPages.length) {
+        panel.classList.add('hidden');
+        v.classList.remove('hidden');
+        c.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      document.getElementById('docModeBtn').textContent = docShowCamera ? 'Xem trang' : 'Xem camera';
+
+      if (docShowCamera) {
+        v.classList.remove('hidden');
+        c.classList.add('hidden');
+      } else {
+        v.classList.add('hidden');
+        c.classList.remove('hidden');
+        if (!skipTransform && docIdx >= 0) {
+          applyDocTransform(docPages[docIdx]);
+          return;
+        }
+      }
+
+      document.querySelectorAll('#docBatchPanel .chip[data-filter]').forEach(ch => {
+        ch.classList.toggle('active', docIdx >= 0 && docPages[docIdx].filter === ch.dataset.filter);
+      });
+
+      document.getElementById('docThumbs').innerHTML = docPages.map((p, i) => `
+        <div class="thumb-item ${i === docIdx ? 'active' : ''}" onclick="selectDocPage(${i})">
+          <img src="${p.processedDataUrl || p.rawDataUrl}" alt="Trang ${i + 1}" />
+          <button class="thumb-del" onclick="event.stopPropagation(); deleteDocPage(${i})">×</button>
+        </div>
+      `).join('');
+    }
+
+    function selectDocPage(i) {
+      docIdx = i;
+      docShowCamera = false;
+      renderDocState();
+    }
+    function deleteDocPage(i) {
+      docPages.splice(i, 1);
+      docIdx = Math.min(docIdx, docPages.length - 1);
+      renderDocState();
+    }
+    function saveCurrentDocImage() {
+      if (docIdx < 0) return;
+      savePng(docPages[docIdx].processedDataUrl, `scan_page_${docIdx + 1}_${Date.now()}.png`);
+    }
+    function saveDocOcrTxt() {
+      const txt = document.getElementById('docOcrText').innerText;
+      if (txt) saveTxt(txt, `ocr_${Date.now()}.txt`);
+    }
+
+    async function runDocOcr() {
+      if (docIdx < 0) return;
+      const btn = document.getElementById('btnDocOcr');
+      const panel = document.getElementById('docResultPanel');
+      const out = document.getElementById('docOcrText');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Đang quét...';
+      panel.classList.remove('hidden');
+      out.classList.remove('error');
+      out.textContent = 'Đang trích xuất văn bản...';
+      try {
+        const text = await callGemini({
+          prompt: 'Hãy trích xuất CHÍNH XÁC toàn bộ văn bản trong ảnh tài liệu này, giữ nguyên bố cục dòng và bảng nếu có. Không thêm lời giải thích thừa.',
+          imageDataUrl: docPages[docIdx].processedDataUrl
+        });
+        out.textContent = text;
+        addHistory('doc', 'OCR tài liệu', text);
+      } catch (e) {
+        out.classList.add('error');
+        out.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Trích xuất OCR';
+      }
+    }
+
+    function sendDocToTranslate() {
+      const txt = document.getElementById('docOcrText').innerText.trim();
+      if (!txt) return;
+      openSheet('translate');
+      switchTransTab('text');
+      document.getElementById('transInputText').value = txt;
+      runTextTranslate();
+    }
+
+    // ============== 2. NHẬN DẠNG VẬT THỂ ==============
+    function resetObj() {
+      objImageData = null;
+      objLastAnswer = '';
+      document.getElementById('objVideo').classList.remove('hidden');
+      document.getElementById('objPreview').classList.add('hidden');
+      document.getElementById('objResultPanel').classList.add('hidden');
+      document.getElementById('objFollowOut').classList.add('hidden');
+    }
+
+    async function processObjImage(dataUrl) {
+      objImageData = dataUrl;
+      document.getElementById('objVideo').classList.add('hidden');
+      const prev = document.getElementById('objPreview');
+      prev.src = dataUrl;
+      prev.classList.remove('hidden');
+      const panel = document.getElementById('objResultPanel');
+      const out = document.getElementById('objResultText');
+      panel.classList.remove('hidden');
+      out.classList.remove('error');
+      out.textContent = 'Đang nhận dạng vật thể...';
+      document.getElementById('objFollowOut').classList.add('hidden');
+      try {
+        const text = await callGemini({
+          prompt: `Bạn là bách khoa toàn thư kỹ thuật & đời sống bằng tiếng Việt. Hãy nhận dạng chính xác vật thể/thiết bị/mã linh kiện/cây cối/sản phẩm trong ảnh và trình bày ngắn gọn, rõ ràng gồm:
+- Tên gọi (kèm mã model/tên khoa học nếu đọc được)
+- Phân loại
+- Đặc điểm & thông số chính
+- Công dụng / lưu ý thực tế`,
+          imageDataUrl: dataUrl
+        });
+        objLastAnswer = text;
+        out.textContent = text;
+        addHistory('obj', 'Nhận dạng vật thể', text);
+      } catch (e) {
+        out.classList.add('error');
+        out.textContent = e.message;
+      }
+    }
+
+    async function askObjFollowUp() {
+      const q = document.getElementById('objFollowInput').value.trim();
+      if (!q || !objImageData) return;
+      const out = document.getElementById('objFollowOut');
+      out.classList.remove('hidden', 'error');
+      out.textContent = 'Đang trả lời...';
+      try {
+        const text = await callGemini({
+          prompt: `Dựa trên ảnh này và nhận định trước đó:\n${objLastAnswer}\n\nCâu hỏi người dùng: ${q}\nHãy trả lời súc tích, chính xác bằng tiếng Việt.`,
+          imageDataUrl: objImageData
+        });
+        out.textContent = text;
+        document.getElementById('objFollowInput').value = '';
+      } catch (e) {
+        out.classList.add('error');
+        out.textContent = e.message;
+      }
+    }
+
+    // ============== 3. DỊCH TIẾNG VIỆT ==============
+    function switchTransTab(mode) {
+      document.getElementById('tabTransCam').classList.toggle('active', mode === 'cam');
+      document.getElementById('tabTransText').classList.toggle('active', mode === 'text');
+      document.getElementById('transCamBox').classList.toggle('hidden', mode !== 'cam');
+      document.getElementById('transTextBox').classList.toggle('hidden', mode !== 'text');
+    }
+
+    async function processTransImage(dataUrl) {
+      document.getElementById('transVideo').classList.add('hidden');
+      const prev = document.getElementById('transPreview');
+      prev.src = dataUrl;
+      prev.classList.remove('hidden');
+
+      const src = document.getElementById('transSrcLang').value;
+      const dst = document.getElementById('transDstLang').value;
+      lastTransLangCode = langNameToCode(dst);
+
+      const panel = document.getElementById('transResultPanel');
+      const out = document.getElementById('transResultText');
+      const origWrap = document.getElementById('transOrigWrap');
+      const origOut = document.getElementById('transOrigText');
+      panel.classList.remove('hidden');
+      origWrap.classList.add('hidden');
+      out.classList.remove('error');
+      out.textContent = 'Đang đọc và dịch ảnh...';
+
+      try {
+        const raw = await callGemini({
+          prompt: `Đọc toàn bộ văn bản trong ảnh (ngôn ngữ nguồn: ${src}) và dịch tự nhiên, chuẩn xác sang ${dst}, giữ nguyên cấu trúc dòng/mục/giao diện. Trả về đúng JSON theo cấu trúc:
+{"detected_language": "...", "original_text": "...", "translated_text": "..."}`,
+          imageDataUrl: dataUrl,
+          jsonMode: true
+        });
+        const parsed = JSON.parse(raw);
+        lastTransResult = parsed.translated_text || raw;
+        out.textContent = lastTransResult;
+        if (parsed.original_text) {
+          origOut.textContent = `[${parsed.detected_language || src}]\n${parsed.original_text}`;
+          origWrap.classList.remove('hidden');
+        }
+        addHistory('translate', `Dịch ảnh → ${dst}`, lastTransResult);
+      } catch (e) {
+        out.classList.add('error');
+        out.textContent = e.message;
+      }
+    }
+
+    async function runTextTranslate() {
+      const text = document.getElementById('transInputText').value.trim();
+      if (!text) return;
+      const src = document.getElementById('transSrcLang').value;
+      const dst = document.getElementById('transDstLang').value;
+      lastTransLangCode = langNameToCode(dst);
+
+      const btn = document.getElementById('btnTransTextRun');
+      const panel = document.getElementById('transResultPanel');
+      const out = document.getElementById('transResultText');
+      document.getElementById('transOrigWrap').classList.add('hidden');
+      panel.classList.remove('hidden');
+      out.classList.remove('error');
+      out.textContent = 'Đang dịch...';
+      btn.disabled = true;
+      try {
+        const res = await callGemini({
+          prompt: `Dịch nội dung sau từ ${src} sang ${dst}. Giữ nguyên thuật ngữ kỹ thuật/mã lệnh khi cần, không thêm bình luận thừa:\n\n${text}`
+        });
+        lastTransResult = res;
+        out.textContent = res;
+        addHistory('translate', `Dịch văn bản → ${dst}`, res);
+      } catch (e) {
+        out.classList.add('error');
+        out.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function speakTrans() {
+      speakText(lastTransResult, lastTransLangCode);
+    }
+
+    // ============== 4. QUÉT MÃ QR ==============
+    let barcodeDetector = null;
+    try {
+      if ('BarcodeDetector' in window) {
+        barcodeDetector = new BarcodeDetector({ formats: ['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39', 'data_matrix'] });
+      }
+    } catch (_) {}
+
+    function startQrLoop() {
+      stopQrLoop();
+      qrPaused = false;
+      document.getElementById('btnQrPause').textContent = 'Tạm dừng';
+      qrLoopTimer = setInterval(async () => {
+        if (qrPaused || currentSheet !== 'qr') return;
+        const video = document.getElementById('qrVideo');
+        if (!video || video.videoWidth === 0) return;
+
+        if (barcodeDetector) {
+          try {
+            const codes = await barcodeDetector.detect(video);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              handleQrDecoded(codes[0].rawValue, 'BarcodeDetector');
+              return;
+            }
+          } catch (_) {}
+        }
+
+        if (window.jsQR) {
+          const c = document.getElementById('qrWorkCanvas');
+          const w = 640;
+          const h = Math.round(video.videoHeight * (640 / video.videoWidth));
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(video, 0, 0, w, h);
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const code = window.jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
+          if (code && code.data) {
+            handleQrDecoded(code.data, 'jsQR');
+          }
+        }
+      }, 280);
+    }
+
+    function stopQrLoop() {
+      if (qrLoopTimer) {
+        clearInterval(qrLoopTimer);
+        qrLoopTimer = null;
+      }
+    }
+
+    function toggleQrLive() {
+      qrPaused = !qrPaused;
+      document.getElementById('btnQrPause').textContent = qrPaused ? 'Quét tiếp' : 'Tạm dừng';
+    }
+
+    async function decodeQrFromImage(dataUrl) {
+      const img = new Image();
+      img.onload = async () => {
+        if (barcodeDetector) {
+          try {
+            const codes = await barcodeDetector.detect(img);
+            if (codes?.[0]?.rawValue) {
+              handleQrDecoded(codes[0].rawValue, 'BarcodeDetector');
+              return;
+            }
+          } catch (_) {}
+        }
+        if (window.jsQR) {
+          const c = document.getElementById('qrWorkCanvas');
+          c.width = img.width;
+          c.height = img.height;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const d = ctx.getImageData(0, 0, img.width, img.height);
+          const code = window.jsQR(d.data, img.width, img.height);
+          if (code?.data) {
+            handleQrDecoded(code.data, 'jsQR');
+            return;
+          }
+        }
+        // Fallback Gemini Vision
+        await decodeQrViaAi(dataUrl);
+      };
+      img.src = dataUrl;
+    }
+
+    async function captureQrAiFallback() {
+      const dataUrl = captureVideoFrame(document.getElementById('qrVideo'));
+      if (!dataUrl) { toast('Camera chưa sẵn sàng'); return; }
+      triggerFlash();
+      await decodeQrViaAi(dataUrl);
+    }
+
+    async function decodeQrViaAi(dataUrl) {
+      const panel = document.getElementById('qrResultPanel');
+      const textEl = document.getElementById('qrResultText');
+      panel.classList.remove('hidden');
+      textEl.classList.remove('error');
+      document.getElementById('qrResultType').textContent = 'Đang phân tích mã...';
+      textEl.textContent = 'Đang dùng AI đọc mã QR/Barcode...';
+      try {
+        const res = await callGemini({
+          prompt: 'Đọc mã QR hoặc mã vạch (chữ/số bên dưới mã vạch nếu có) trong ảnh. Chỉ trả về đúng chuỗi nội dung của mã, không thêm giải thích.',
+          imageDataUrl: dataUrl
+        });
+        handleQrDecoded(res.trim(), 'Gemini Vision');
+      } catch (e) {
+        textEl.classList.add('error');
+        textEl.textContent = e.message;
+      }
+    }
+
+    function parseWifiString(raw) {
+      if (!/^WIFI:/i.test(raw)) return null;
+      const getField = (k) => {
+        const re = new RegExp(`(?:^|;)${k}:((?:\\\\.|[^;])*)`, 'i');
+        const m = raw.slice(5).match(re);
+        return m ? m[1].replace(/\\([;,:""\\])/g, '$1') : '';
+      };
+      return {
+        ssid: getField('S'),
+        password: getField('P'),
+        security: (getField('T') || 'WPA').toUpperCase()
+      };
+    }
+
+    function handleQrDecoded(raw, engine) {
+      if (raw === lastQrRaw && currentSheet === 'qr' && !qrPaused) return;
+      lastQrRaw = raw;
+      qrPaused = true;
+      document.getElementById('btnQrPause').textContent = 'Quét tiếp';
+      if (hasAndroid()) { try { window.AndroidBridge.haptic(); } catch (_) {} }
+
+      const panel = document.getElementById('qrResultPanel');
+      const typeEl = document.getElementById('qrResultType');
+      const textEl = document.getElementById('qrResultText');
+      const acts = document.getElementById('qrActions');
+      panel.classList.remove('hidden');
+      textEl.classList.remove('error');
+      textEl.textContent = raw;
+      acts.innerHTML = '';
+
+      const wifi = parseWifiString(raw);
+      if (wifi) {
+        typeEl.textContent = `Mã Wi-Fi (${engine})`;
+        acts.innerHTML = `<button class="btn btn-green" onclick="loadWifiAndOpen('${escapeJs(wifi.ssid)}','${escapeJs(wifi.password)}','${escapeJs(wifi.security)}')">Mở kết nối Wi-Fi</button>`;
+      } else if (/^https?:\/\//i.test(raw)) {
+        typeEl.textContent = `Liên kết web (${engine})`;
+        acts.innerHTML = `<button class="btn btn-primary" onclick="openExternal('${escapeJs(raw)}')">Mở liên kết</button>`;
+      } else if (/^(tel:|mailto:|sms:|geo:)/i.test(raw)) {
+        typeEl.textContent = `Lối tắt thiết bị (${engine})`;
+        acts.innerHTML = `<button class="btn btn-primary" onclick="openExternal('${escapeJs(raw)}')">Thực hiện</button>`;
+      } else {
+        typeEl.textContent = `Văn bản / Mã (${engine})`;
+        acts.innerHTML = `<button class="btn btn-primary" onclick="translateQrText()">Dịch sang tiếng Việt</button>`;
+      }
+      addHistory('qr', typeEl.textContent, raw);
+      toast('Đã quét mã thành công');
+    }
+
+    function escapeJs(s) {
+      return escapeHtml(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n'));
+    }
+
+    function translateQrText() {
+      openSheet('translate');
+      switchTransTab('text');
+      document.getElementById('transInputText').value = lastQrRaw;
+      runTextTranslate();
+    }
+
+    function loadWifiAndOpen(ssid, pass, sec) {
+      openSheet('wifi');
+      document.getElementById('wifiSsid').value = ssid;
+      document.getElementById('wifiPass').value = pass;
+      document.getElementById('wifiSec').value = ['WPA', 'WPA3', 'WEP', 'nopass'].includes(sec) ? sec : (sec === 'NOPASS' ? 'nopass' : 'WPA');
+    }
+
+    // ============== 5. KẾT NỐI WI-FI ==============
+    function switchWifiTab(mode) {
+      document.getElementById('tabWifiScan').classList.toggle('active', mode === 'scan');
+      document.getElementById('tabWifiGen').classList.toggle('active', mode === 'gen');
+      document.getElementById('wifiScanBox').classList.toggle('hidden', mode !== 'scan');
+      if (mode === 'gen') generateWifiQr();
+    }
+
+    function startWifiScanLoop() {
+      stopWifiScanLoop();
+      wifiScanTimer = setInterval(async () => {
+        if (currentSheet !== 'wifi') return;
+        const v = document.getElementById('wifiVideo');
+        if (!v || v.videoWidth === 0 || !barcodeDetector) return;
+        try {
+          const codes = await barcodeDetector.detect(v);
+          const raw = codes?.[0]?.rawValue || '';
+          const wifi = parseWifiString(raw);
+          if (wifi) {
+            stopWifiScanLoop();
+            if (hasAndroid()) { try { window.AndroidBridge.haptic(); } catch (_) {} }
+            document.getElementById('wifiSsid').value = wifi.ssid;
+            document.getElementById('wifiPass').value = wifi.password;
+            document.getElementById('wifiSec').value = wifi.security === 'NOPASS' ? 'nopass' : 'WPA';
+            toast(`Đã nhận QR Wi-Fi: ${wifi.ssid}`);
+          }
+        } catch (_) {}
+      }, 400);
+    }
+
+    function stopWifiScanLoop() {
+      if (wifiScanTimer) { clearInterval(wifiScanTimer); wifiScanTimer = null; }
+    }
+
+    async function processWifiImage(dataUrl) {
+      document.getElementById('wifiVideo').classList.add('hidden');
+      const prev = document.getElementById('wifiPreview');
+      prev.src = dataUrl;
+      prev.classList.remove('hidden');
+      toast('Đang trích xuất thông tin Wi-Fi...');
+      try {
+        const raw = await callGemini({
+          prompt: `Đọc thông tin Wi-Fi (SSID, mật khẩu, chuẩn bảo mật) từ nhãn dán router hoặc mã QR trong ảnh. Trả về đúng JSON:
+{"ssid": "", "password": "", "security": "WPA"}
+security chỉ là một trong: WPA, WPA3, WEP, nopass.`,
+          imageDataUrl: dataUrl,
+          jsonMode: true
+        });
+        const info = JSON.parse(raw);
+        if (info.ssid) document.getElementById('wifiSsid').value = info.ssid;
+        if (info.password) document.getElementById('wifiPass').value = info.password;
+        if (info.security) document.getElementById('wifiSec').value = info.security;
+        addHistory('wifi', 'Trích xuất Wi-Fi', `SSID: ${info.ssid}\nPass: ${info.password}\nSec: ${info.security}`);
+        toast('Đã điền thông tin Wi-Fi');
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    function connectWifiNative() {
+      const ssid = document.getElementById('wifiSsid').value.trim();
+      const pass = document.getElementById('wifiPass').value;
+      const sec = document.getElementById('wifiSec').value;
+      if (!ssid) { toast('Nhập tên mạng Wi-Fi trước'); return; }
+      if (hasAndroid()) {
+        window.AndroidBridge.connectWifi(ssid, pass, sec);
+      } else {
+        copyValue(pass || ssid);
+        toast('Đã copy mật khẩu Wi-Fi');
+      }
+    }
+
+    function openNativeWifiSettings() {
+      if (hasAndroid()) window.AndroidBridge.openWifiSettings();
+      else toast('Mở cài đặt Wi-Fi trên thiết bị');
+    }
+
+    function generateWifiQr() {
+      const ssid = document.getElementById('wifiSsid').value.trim();
+      const pass = document.getElementById('wifiPass').value;
+      const sec = document.getElementById('wifiSec').value;
+      if (!ssid) { toast('Nhập tên mạng (SSID) để tạo mã QR'); return; }
+      const esc = (s) => s.replace(/([\\;,:"])/g, '\\$1');
+      const payload = `WIFI:T:${sec};S:${esc(ssid)};P:${sec === 'nopass' ? '' : esc(pass)};;`;
+      const host = document.getElementById('wifiQrCanvasHost');
+      if (typeof window.qrcode !== 'function') {
+        host.innerHTML = '<div style="color:#000; font-size:13px; text-align:center;">Cần kết nối mạng lần đầu để tải thư viện tạo QR.<br/>Chuỗi cấu hình: ' + escapeHtml(payload) + '</div>';
+        document.getElementById('wifiQrWrap').classList.remove('hidden');
+        return;
+      }
+      const qr = window.qrcode(0, 'M');
+      qr.addData(payload);
+      qr.make();
+      const size = 240;
+      const count = qr.getModuleCount();
+      const margin = 16;
+      const cell = (size - margin * 2) / count;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(margin + c * cell, margin + r * cell, Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+      lastWifiQrDataUrl = canvas.toDataURL('image/png');
+      host.innerHTML = '';
+      host.appendChild(canvas);
+      document.getElementById('wifiQrWrap').classList.remove('hidden');
+    }
+
+    function saveWifiQrPng() {
+      if (!lastWifiQrDataUrl) return;
+      savePng(lastWifiQrDataUrl, `wifi_qr_${Date.now()}.png`);
+    }
+
+    // ============== SETTINGS TABS ==============
+    function switchSetTab(mode) {
+      document.getElementById('tabSetConfig').classList.toggle('active', mode === 'config');
+      document.getElementById('tabSetHist').classList.toggle('active', mode === 'hist');
+      document.getElementById('setConfigBox').classList.toggle('hidden', mode !== 'config');
+      document.getElementById('setHistBox').classList.toggle('hidden', mode !== 'hist');
+    }
+
+    // ============== INIT ==============
+    loadState();
+    if (cfg.autoCam) {
+      startCamera();
+    }
+  </script>
+</body>
+</html>
