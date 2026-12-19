@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <title>Smart Lens AI</title>
+  <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin />
+  <link rel="dns-prefetch" href="https://generativelanguage.googleapis.com" />
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <style>
@@ -16,8 +18,9 @@
       --glass-border: rgba(255, 255, 255, 0.22);
       --text: #FFFFFF;
       --muted: rgba(255, 255, 255, 0.72);
-      --subtle: rgba(255, 255, 255, 0.48);
+      --subtle: rgba(255, 255, 255, 0.50);
       --cyan: #38D4FF;
+      --amber: #FFD60A;
       --green: #34C759;
       --red: #FF453A;
       --radius-lg: 28px;
@@ -45,7 +48,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
-    /* Fullscreen Live Camera Viewfinder Layer */
     #cameraBg {
       position: fixed;
       inset: 0;
@@ -57,9 +59,7 @@
       opacity: 0;
       transition: opacity 0.35s ease;
     }
-    #cameraBg.active {
-      opacity: 1;
-    }
+    #cameraBg.active { opacity: 1; }
 
     .bg-vignette {
       position: fixed;
@@ -69,7 +69,6 @@
       background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.72) 72%, rgba(0,0,0,0.92) 100%);
     }
 
-    /* Top Indicator Dot (#34C759) matching screenshot */
     .cam-dot {
       position: fixed;
       top: 18px;
@@ -86,7 +85,6 @@
       box-shadow: 0 0 8px rgba(52, 199, 89, 0.8);
     }
 
-    /* Subtle status hint in upper viewfinder area */
     .home-top-bar {
       position: fixed;
       top: 14px;
@@ -96,6 +94,7 @@
       align-items: center;
       gap: 8px;
       z-index: 10;
+      flex-wrap: wrap;
     }
     .pill-status {
       display: inline-flex;
@@ -110,14 +109,9 @@
       font-size: 12px;
       color: var(--muted);
     }
-    .pill-status.btn {
-      cursor: pointer;
-    }
-    .pill-status.btn:active {
-      transform: scale(0.96);
-    }
+    .pill-status.btn { cursor: pointer; }
+    .pill-status.btn:active { transform: scale(0.96); }
 
-    /* Home Frosted Dock Layout */
     #homeScreen {
       position: fixed;
       inset: 0;
@@ -160,7 +154,6 @@
       background: var(--glass-strong);
     }
 
-    /* Top Full-Width Card: Quét tài liệu */
     .card-hero {
       display: flex;
       align-items: center;
@@ -168,9 +161,7 @@
       min-height: 120px;
       padding: 20px 22px;
     }
-    .card-hero-text {
-      max-width: 68%;
-    }
+    .card-hero-text { max-width: 68%; }
     .card-hero-title {
       font-size: 20px;
       font-weight: 700;
@@ -209,7 +200,6 @@
       50% { top: 49px; opacity: 1; }
     }
 
-    /* 2x2 Grid */
     .card-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -243,7 +233,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Bottom Circular Controls */
     .bottom-controls {
       display: flex;
       align-items: center;
@@ -261,9 +250,7 @@
       cursor: pointer;
       transition: transform 0.14s ease, opacity 0.14s ease;
     }
-    .circle-btn:active {
-      transform: scale(0.92);
-    }
+    .circle-btn:active { transform: scale(0.92); }
     .circle-gear {
       background: rgba(70, 70, 74, 0.72);
       border: 1px solid rgba(255,255,255,0.16);
@@ -277,16 +264,15 @@
       box-shadow: 0 4px 18px rgba(0,0,0,0.45);
     }
 
-    /* Feature Sheet Overlay */
     .sheet {
       position: fixed;
       inset: 0;
       z-index: 20;
-      background: rgba(0, 0, 0, 0.94);
+      background: rgba(0, 0, 0, 0.95);
       display: flex;
       flex-direction: column;
       transform: translateY(100%);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
     }
     .sheet.open {
@@ -298,24 +284,22 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 16px;
+      padding: 12px 14px;
       border-bottom: 1px solid rgba(255,255,255,0.1);
-      background: rgba(16, 16, 18, 0.92);
+      background: rgba(16, 16, 18, 0.94);
       flex-shrink: 0;
+      gap: 8px;
     }
-    .sheet-title {
-      font-size: 17px;
-      font-weight: 700;
-    }
+    .sheet-title { font-size: 16.5px; font-weight: 700; }
     .icon-btn {
       min-width: 38px;
-      height: 38px;
+      height: 36px;
       padding: 0 10px;
       border-radius: 12px;
       border: 1px solid rgba(255,255,255,0.12);
       background: rgba(255,255,255,0.08);
       color: #fff;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
@@ -323,33 +307,30 @@
       gap: 6px;
       cursor: pointer;
     }
-    .icon-btn:active {
-      background: rgba(255,255,255,0.18);
-    }
+    .icon-btn:active { background: rgba(255,255,255,0.18); }
 
     .sheet-body {
       flex: 1;
       overflow-y: auto;
-      padding: 14px 16px 30px;
+      padding: 12px 14px 32px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 11px;
       -webkit-overflow-scrolling: touch;
     }
 
-    /* Reusable Panel Controls */
     .panel {
-      background: rgba(34, 34, 38, 0.85);
+      background: rgba(30, 30, 34, 0.88);
       border: 1px solid rgba(255,255,255,0.11);
-      border-radius: 20px;
-      padding: 14px;
+      border-radius: 18px;
+      padding: 12px 13px;
     }
 
     .cam-stage {
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      max-height: 290px;
+      max-height: 270px;
       border-radius: 18px;
       overflow: hidden;
       background: #0a0a0c;
@@ -363,9 +344,31 @@
       height: 100%;
       object-fit: contain;
     }
-    .cam-stage video {
-      object-fit: cover;
+    .cam-stage video { object-fit: cover; }
+
+    .crop-guide {
+      position: absolute;
+      width: 72%;
+      height: 58%;
+      border: 2px dashed rgba(56, 212, 255, 0.88);
+      border-radius: 14px;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.44);
+      pointer-events: none;
     }
+    .crop-guide::after {
+      content: "Khung lấy nét";
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--cyan);
+      background: rgba(0,0,0,0.68);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
     .qr-guide {
       position: absolute;
       width: 66%;
@@ -386,35 +389,51 @@
       50% { top: 86%; }
     }
 
-    .btn-row {
+    .cam-tools-bar {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
     }
+    .zoom-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 140px;
+      background: rgba(255,255,255,0.06);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .zoom-wrap input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      margin: 0;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn {
       flex: 1;
-      min-width: 110px;
-      min-height: 44px;
-      padding: 10px 14px;
-      border-radius: 14px;
+      min-width: 100px;
+      min-height: 42px;
+      padding: 9px 13px;
+      border-radius: 13px;
       border: 1px solid rgba(255,255,255,0.14);
       background: rgba(255,255,255,0.1);
       color: #fff;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 6px;
       cursor: pointer;
     }
-    .btn:active {
-      transform: scale(0.97);
-    }
-    .btn:disabled {
-      opacity: 0.45;
-      pointer-events: none;
-    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; pointer-events: none; }
     .btn-primary {
       background: var(--cyan);
       color: #000;
@@ -425,6 +444,11 @@
       color: #000;
       border-color: var(--green);
     }
+    .btn-amber {
+      background: rgba(255, 214, 10, 0.16);
+      color: var(--amber);
+      border-color: rgba(255, 214, 10, 0.35);
+    }
     .btn-danger {
       background: rgba(255, 69, 58, 0.18);
       color: #ff6961;
@@ -433,9 +457,9 @@
     .btn-sm {
       flex: none;
       min-width: auto;
-      min-height: 36px;
-      padding: 6px 12px;
-      font-size: 12.5px;
+      min-height: 34px;
+      padding: 5px 11px;
+      font-size: 12px;
       border-radius: 10px;
     }
 
@@ -445,15 +469,15 @@
       gap: 6px;
       background: rgba(255,255,255,0.06);
       padding: 4px;
-      border-radius: 14px;
+      border-radius: 13px;
     }
     .tab-btn {
-      height: 36px;
+      height: 35px;
       border: none;
       border-radius: 10px;
       background: transparent;
       color: var(--muted);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -462,54 +486,93 @@
       color: #fff;
     }
 
+    .lang-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 6px;
+      align-items: end;
+    }
+
     label.field-label {
       display: block;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       font-weight: 600;
     }
     input[type="text"], input[type="password"], textarea, select {
       width: 100%;
-      background: rgba(12, 12, 14, 0.9);
+      background: rgba(12, 12, 14, 0.92);
       border: 1px solid rgba(255,255,255,0.16);
       border-radius: 12px;
       color: #fff;
-      padding: 11px 12px;
-      font-size: 14px;
+      padding: 10px 11px;
+      font-size: 13.5px;
       outline: none;
       font-family: inherit;
     }
-    input:focus, textarea:focus, select:focus {
-      border-color: var(--cyan);
-    }
+    input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
     textarea {
-      min-height: 94px;
+      min-height: 88px;
       resize: vertical;
       line-height: 1.45;
     }
 
     .result-box {
-      background: rgba(15, 15, 18, 0.92);
+      background: rgba(14, 14, 17, 0.95);
       border: 1px solid rgba(56, 212, 255, 0.25);
-      border-radius: 16px;
-      padding: 14px;
-      font-size: 14px;
-      line-height: 1.55;
+      border-radius: 14px;
+      padding: 12px 13px;
+      font-size: 13.8px;
+      line-height: 1.56;
       white-space: pre-wrap;
       word-break: break-word;
     }
+    .result-box.rich {
+      white-space: normal;
+    }
+    .result-box.rich h4 {
+      margin: 10px 0 4px;
+      font-size: 13.8px;
+      color: var(--cyan);
+      letter-spacing: -0.1px;
+    }
+    .result-box.rich h4:first-child { margin-top: 0; }
+    .result-box.rich p { margin: 4px 0; }
+    .result-box.rich ul { margin: 4px 0 6px; padding-left: 18px; }
+    .result-box.rich li { margin: 3px 0; }
+    .result-box.rich code {
+      background: rgba(56, 212, 255, 0.14);
+      border: 1px solid rgba(56, 212, 255, 0.28);
+      color: #8ee6ff;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+    .result-box.rich strong { color: #fff; font-weight: 700; }
     .result-box.error {
       border-color: rgba(255, 69, 58, 0.5);
       color: #ff8e88;
     }
 
-    .thumbs {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
+    .telemetry {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--subtle);
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
     }
+    .telemetry.fast { color: #6be890; border-color: rgba(52,199,89,0.28); background: rgba(52,199,89,0.08); }
+    .telemetry.cache { color: var(--amber); border-color: rgba(255,214,10,0.3); background: rgba(255,214,10,0.09); }
+
+    .thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
     .thumb-item {
       position: relative;
       width: 66px;
@@ -520,14 +583,8 @@
       border: 2px solid transparent;
       cursor: pointer;
     }
-    .thumb-item.active {
-      border-color: var(--cyan);
-    }
-    .thumb-item img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .thumb-item.active { border-color: var(--cyan); }
+    .thumb-item img { width: 100%; height: 100%; object-fit: cover; }
     .thumb-del {
       position: absolute;
       top: 2px;
@@ -548,14 +605,16 @@
       gap: 6px;
       overflow-x: auto;
       padding-bottom: 2px;
+      scrollbar-width: none;
     }
+    .chip-row::-webkit-scrollbar { display: none; }
     .chip {
-      padding: 7px 12px;
+      padding: 6px 11px;
       border-radius: 999px;
       border: 1px solid rgba(255,255,255,0.16);
       background: rgba(255,255,255,0.06);
       color: var(--muted);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
@@ -565,9 +624,14 @@
       border-color: var(--cyan);
       color: var(--cyan);
     }
+    .chip.green-on.active {
+      background: rgba(52, 199, 89, 0.2);
+      border-color: var(--green);
+      color: #6be890;
+    }
 
     .history-item {
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: 14px;
       background: rgba(255,255,255,0.05);
       border: 1px solid rgba(255,255,255,0.09);
@@ -578,10 +642,10 @@
       justify-content: space-between;
       font-size: 11.5px;
       color: var(--subtle);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     .history-text {
-      font-size: 13.5px;
+      font-size: 13px;
       line-height: 1.45;
       color: var(--text);
       white-space: pre-wrap;
@@ -598,47 +662,39 @@
       border-radius: 16px;
       margin-top: 8px;
     }
-    .qr-preview-box canvas, .qr-preview-box img {
-      max-width: 210px;
-      height: auto;
-    }
+    .qr-preview-box canvas, .qr-preview-box img { max-width: 210px; height: auto; }
 
     .spinner {
       display: inline-block;
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       border: 2px solid rgba(0,0,0,0.25);
       border-top-color: currentColor;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
     }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .toast {
       position: fixed;
       left: 50%;
       bottom: 92px;
       transform: translateX(-50%) translateY(16px);
-      background: rgba(28, 28, 32, 0.94);
+      background: rgba(28, 28, 32, 0.96);
       border: 1px solid rgba(255,255,255,0.2);
       color: #fff;
-      padding: 10px 18px;
+      padding: 9px 16px;
       border-radius: 999px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s, transform 0.22s;
+      transition: opacity 0.2s, transform 0.2s;
       z-index: 999;
-      max-width: 88vw;
+      max-width: 90vw;
       text-align: center;
     }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     .flash {
       position: fixed;
@@ -675,18 +731,18 @@
       <span id="camStatusText">Camera</span>
     </div>
     <div class="pill-status btn" id="btnApiBadge" onclick="openSheet('settings')">
-      <span id="apiStatusText">Chưa gắn API</span>
+      <span id="apiStatusText">Gắn API Key</span>
     </div>
+    <div class="pill-status" style="font-size:11px;">v1.1</div>
   </div>
 
-  <!-- Home Screen matching uploaded layout -->
+  <!-- Home Screen -->
   <main id="homeScreen">
     <div class="card-stack">
-      <!-- Top Full-Width Hero Card -->
       <button class="glass-card card-hero" onclick="openSheet('doc')">
         <div class="card-hero-text">
           <div class="card-hero-title">Quét tài liệu</div>
-          <div class="card-hero-sub">Dễ dàng quét nhanh HD và quét hàng loạt</div>
+          <div class="card-hero-sub">Quét nhanh HD, OCR streaming & hàng loạt</div>
         </div>
         <div class="hero-icon-wrap" aria-hidden="true">
           <svg width="76" height="76" viewBox="0 0 76 76" fill="none">
@@ -702,7 +758,6 @@
         </div>
       </button>
 
-      <!-- 2x2 Grid -->
       <div class="card-grid">
         <button class="glass-card card-tile" onclick="openSheet('obj')">
           <div>
@@ -716,7 +771,7 @@
             </svg>
             <div class="tile-title">Nhận dạng vật thể</div>
           </div>
-          <div class="tile-sub">Bách khoa toàn thư/...</div>
+          <div class="tile-sub">Bách khoa chuyên sâu AI</div>
         </button>
 
         <button class="glass-card card-tile" onclick="openSheet('translate')">
@@ -729,7 +784,7 @@
             </svg>
             <div class="tile-title">Dịch</div>
           </div>
-          <div class="tile-sub">Quét nhanh văn bản tiếng Việt</div>
+          <div class="tile-sub">Siêu tốc + từ điển offline</div>
         </button>
 
         <button class="glass-card card-tile" onclick="openSheet('qr')">
@@ -757,7 +812,6 @@
       </div>
     </div>
 
-    <!-- Bottom Circles: Settings & Close -->
     <div class="bottom-controls">
       <button class="circle-btn circle-gear" onclick="openSheet('settings')" aria-label="Cài đặt">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
@@ -772,7 +826,6 @@
     </div>
   </main>
 
-  <!-- Hidden file pickers -->
   <input type="file" id="pickerDoc" accept="image/*" multiple />
   <input type="file" id="pickerObj" accept="image/*" />
   <input type="file" id="pickerTranslate" accept="image/*" />
@@ -794,6 +847,7 @@
       <div class="btn-row">
         <button class="btn btn-primary" onclick="captureFromStage('doc')">Chụp trang</button>
         <button class="btn" onclick="document.getElementById('pickerDoc').click()">Chọn ảnh</button>
+        <button class="btn btn-sm torch-btn hidden" onclick="toggleTorch()">Đèn pin</button>
       </div>
 
       <div id="docBatchPanel" class="panel hidden">
@@ -814,10 +868,12 @@
         <div class="btn-row">
           <button class="btn" onclick="saveCurrentDocImage()">Lưu ảnh PNG</button>
           <button class="btn btn-primary" id="btnDocOcr" onclick="runDocOcr()">Trích xuất OCR</button>
+          <button class="btn btn-sm btn-danger hidden" id="btnDocAbort" onclick="abortActive('doc')">Hủy</button>
         </div>
       </div>
 
       <div id="docResultPanel" class="panel hidden">
+        <div id="docTelemetry" class="telemetry hidden"></div>
         <div class="flex-between" style="margin-bottom:8px;">
           <strong style="font-size:14px;">Văn bản OCR</strong>
           <div class="btn-row" style="flex:none;">
@@ -841,30 +897,66 @@
       <button class="icon-btn" onclick="resetObj()">Mới</button>
     </header>
     <div class="sheet-body">
+      <div class="chip-row" id="objDomainRow">
+        <button class="chip active" data-domain="general" onclick="setObjDomain('general')">Đa năng</button>
+        <button class="chip" data-domain="tech" onclick="setObjDomain('tech')">Kỹ thuật / Linh kiện</button>
+        <button class="chip" data-domain="product" onclick="setObjDomain('product')">Sản phẩm</button>
+        <button class="chip" data-domain="nature" onclick="setObjDomain('nature')">Thực vật / ĐV</button>
+        <button class="chip" data-domain="foodmed" onclick="setObjDomain('foodmed')">Thực phẩm / Thuốc</button>
+      </div>
+
       <div class="cam-stage">
         <video id="objVideo" autoplay playsinline muted></video>
         <img id="objPreview" class="hidden" alt="Ảnh vật thể" />
+        <div class="crop-guide hidden" id="objCropGuide"></div>
       </div>
+
+      <div class="cam-tools-bar">
+        <button class="chip green-on" id="chipObjCrop" onclick="toggleObjCrop()">Khung lấy nét</button>
+        <button class="chip torch-btn hidden" onclick="toggleTorch()">Đèn pin</button>
+        <div class="zoom-wrap hidden" id="objZoomWrap">
+          <span>Zoom</span>
+          <input type="range" id="objZoomRange" min="1" max="3" step="0.1" value="1" oninput="setCameraZoom(this.value)" />
+          <span id="objZoomVal">1.0x</span>
+        </div>
+      </div>
+
       <div class="btn-row">
         <button class="btn btn-primary" onclick="captureFromStage('obj')">Chụp nhận dạng</button>
         <button class="btn" onclick="document.getElementById('pickerObj').click()">Chọn ảnh</button>
+        <button class="btn btn-sm" onclick="showObjCamera()">Camera</button>
       </div>
+
       <div id="objResultPanel" class="panel hidden">
-        <div class="flex-between" style="margin-bottom:8px;">
+        <div class="flex-between" style="flex-wrap:wrap; margin-bottom:4px;">
           <strong style="font-size:14px;">Bách khoa toàn thư AI</strong>
           <div class="btn-row" style="flex:none;">
-            <button class="btn btn-sm" onclick="speakText(document.getElementById('objResultText').innerText, 'vi')">Nghe</button>
-            <button class="btn btn-sm" onclick="copyValue(document.getElementById('objResultText').innerText)">Copy</button>
+            <button class="btn btn-sm btn-danger hidden" id="btnObjAbort" onclick="abortActive('obj')">Hủy</button>
+            <button class="btn btn-sm" onclick="speakText(stripMarkdown(objLastAnswer), 'vi')">Nghe</button>
+            <button class="btn btn-sm" onclick="copyValue(stripMarkdown(objLastAnswer))">Copy</button>
           </div>
         </div>
-        <div class="result-box selectable" id="objResultText"></div>
+        <div id="objTelemetry" class="telemetry hidden"></div>
+        <div class="result-box rich selectable" id="objResultText"></div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-amber btn-sm" id="btnObjDeep" onclick="rerunObjDeep()">Phân tích sâu hơn</button>
+          <button class="btn btn-sm" onclick="searchDetectedObject()">Tìm Google</button>
+          <button class="btn btn-sm" onclick="shareValue('Smart Lens AI', stripMarkdown(objLastAnswer))">Chia sẻ</button>
+        </div>
+
         <div class="divider"></div>
-        <label class="field-label">Hỏi đáp thêm về vật thể này</label>
+        <label class="field-label">Hỏi nhanh về vật thể này</label>
+        <div class="chip-row" style="margin-bottom:8px;">
+          <button class="chip" onclick="quickObjFollow('Cho biết thông số kỹ thuật / thành phần chi tiết nhất có thể.')">Thông số chi tiết</button>
+          <button class="chip" onclick="quickObjFollow('Hướng dẫn cách sử dụng, lắp đặt hoặc kiểm tra sống/chết.')">Cách dùng / kiểm tra</button>
+          <button class="chip" onclick="quickObjFollow('Những lưu ý an toàn, lỗi thường gặp và cách bảo quản?')">Lưu ý an toàn</button>
+          <button class="chip" onclick="quickObjFollow('Mức giá tham khảo tại Việt Nam và gợi ý mã/sản phẩm tương đương?')">Giá & thay thế</button>
+        </div>
         <div class="btn-row">
-          <input type="text" id="objFollowInput" placeholder="VD: Công dụng, cách bảo quản, giá tham khảo..." style="flex:1;" />
+          <input type="text" id="objFollowInput" placeholder="Đặt câu hỏi riêng..." style="flex:1;" onkeydown="if(event.key==='Enter') askObjFollowUp()" />
           <button class="btn btn-sm btn-primary" onclick="askObjFollowUp()">Hỏi</button>
         </div>
-        <div id="objFollowOut" class="result-box selectable hidden" style="margin-top:10px;"></div>
+        <div id="objFollowOut" class="result-box rich selectable hidden" style="margin-top:9px;"></div>
       </div>
     </div>
   </section>
@@ -879,34 +971,50 @@
     <div class="sheet-body">
       <div class="tabs">
         <button class="tab-btn active" id="tabTransCam" onclick="switchTransTab('cam')">Quét ảnh / Camera</button>
-        <button class="tab-btn" id="tabTransText" onclick="switchTransTab('text')">Nhập văn bản</button>
+        <button class="tab-btn" id="tabTransText" onclick="switchTransTab('text')">Văn bản / Từ điển</button>
       </div>
 
-      <div class="panel grid-2">
-        <div>
-          <label class="field-label">Ngôn ngữ nguồn</label>
-          <select id="transSrcLang">
-            <option value="Tự nhận diện">Tự nhận diện</option>
-            <option value="Tiếng Trung">Tiếng Trung</option>
-            <option value="Tiếng Anh">Tiếng Anh</option>
-            <option value="Tiếng Nhật">Tiếng Nhật</option>
-            <option value="Tiếng Hàn">Tiếng Hàn</option>
-            <option value="Tiếng Việt">Tiếng Việt</option>
-            <option value="Tiếng Nga">Tiếng Nga</option>
-            <option value="Tiếng Pháp">Tiếng Pháp</option>
-            <option value="Tiếng Đức">Tiếng Đức</option>
-            <option value="Tiếng Thái">Tiếng Thái</option>
-          </select>
+      <div class="panel">
+        <div class="lang-bar">
+          <div>
+            <label class="field-label">Nguồn</label>
+            <select id="transSrcLang">
+              <option value="Tự nhận diện">Tự nhận diện</option>
+              <option value="Tiếng Trung">Tiếng Trung</option>
+              <option value="Tiếng Anh">Tiếng Anh</option>
+              <option value="Tiếng Nhật">Tiếng Nhật</option>
+              <option value="Tiếng Hàn">Tiếng Hàn</option>
+              <option value="Tiếng Việt">Tiếng Việt</option>
+              <option value="Tiếng Nga">Tiếng Nga</option>
+              <option value="Tiếng Pháp">Tiếng Pháp</option>
+              <option value="Tiếng Đức">Tiếng Đức</option>
+              <option value="Tiếng Thái">Tiếng Thái</option>
+            </select>
+          </div>
+          <button class="icon-btn" style="margin-bottom:1px;" onclick="swapTransLangs()" title="Đảo ngôn ngữ">⇄</button>
+          <div>
+            <label class="field-label">Dịch sang</label>
+            <select id="transDstLang">
+              <option value="Tiếng Việt" selected>Tiếng Việt</option>
+              <option value="Tiếng Anh">Tiếng Anh</option>
+              <option value="Tiếng Trung">Tiếng Trung</option>
+              <option value="Tiếng Nhật">Tiếng Nhật</option>
+              <option value="Tiếng Hàn">Tiếng Hàn</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label class="field-label">Dịch sang</label>
-          <select id="transDstLang">
-            <option value="Tiếng Việt" selected>Tiếng Việt</option>
-            <option value="Tiếng Anh">Tiếng Anh</option>
-            <option value="Tiếng Trung">Tiếng Trung</option>
-            <option value="Tiếng Nhật">Tiếng Nhật</option>
-            <option value="Tiếng Hàn">Tiếng Hàn</option>
-          </select>
+
+        <div style="height:8px;"></div>
+        <div class="chip-row" id="transDomainRow">
+          <button class="chip active" data-tdom="general" onclick="setTransDomain('general')">Đời sống</button>
+          <button class="chip" data-tdom="ui" onclick="setTransDomain('ui')">App / Camera</button>
+          <button class="chip" data-tdom="tech" onclick="setTransDomain('tech')">Kỹ thuật / Điện–ĐT</button>
+          <button class="chip" data-tdom="label" onclick="setTransDomain('label')">Bao bì / Nhãn</button>
+        </div>
+        <div class="chip-row" style="margin-top:6px;">
+          <button class="chip active" id="chipTransFast" onclick="setTransOutputMode('fast')">Nhanh (chỉ bản dịch)</button>
+          <button class="chip" id="chipTransBi" onclick="setTransOutputMode('bilingual')">Song ngữ (+ bản gốc)</button>
+          <button class="chip green-on" id="chipTransAutoSpeak" onclick="toggleAutoSpeak()">Tự đọc</button>
         </div>
       </div>
 
@@ -914,36 +1022,55 @@
         <div class="cam-stage">
           <video id="transVideo" autoplay playsinline muted></video>
           <img id="transPreview" class="hidden" alt="Ảnh dịch" />
+          <div class="crop-guide hidden" id="transCropGuide"></div>
         </div>
-        <div class="btn-row" style="margin-top:10px;">
+        <div class="cam-tools-bar">
+          <button class="chip green-on" id="chipTransCrop" onclick="toggleTransCrop()">Khung lấy nét</button>
+          <button class="chip green-on" id="chipTransEnhance" onclick="toggleTransEnhance()">Tăng nét chữ</button>
+          <button class="chip torch-btn hidden" onclick="toggleTorch()">Đèn pin</button>
+          <div class="zoom-wrap hidden" id="transZoomWrap">
+            <span>Zoom</span>
+            <input type="range" id="transZoomRange" min="1" max="3" step="0.1" value="1" oninput="setCameraZoom(this.value)" />
+            <span id="transZoomVal">1.0x</span>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
           <button class="btn btn-primary" onclick="captureFromStage('translate')">Chụp & Dịch</button>
           <button class="btn" onclick="document.getElementById('pickerTranslate').click()">Chọn ảnh</button>
-          <button class="btn btn-sm" onclick="document.getElementById('transPreview').classList.add('hidden');document.getElementById('transVideo').classList.remove('hidden');">Camera</button>
+          <button class="btn btn-sm" onclick="showTransCamera()">Camera</button>
         </div>
       </div>
 
       <div id="transTextBox" class="panel hidden">
-        <label class="field-label">Văn bản cần dịch</label>
-        <textarea id="transInputText" placeholder="Nhập hoặc dán nội dung tiếng Trung / Anh / Nhật / Hàn..."></textarea>
-        <div class="btn-row" style="margin-top:10px;">
+        <div class="flex-between" style="margin-bottom:5px;">
+          <label class="field-label" style="margin:0;">Văn bản hoặc thuật ngữ cần dịch</label>
+          <span class="small-note" id="glossaryCountNote"></span>
+        </div>
+        <textarea id="transInputText" placeholder="Nhập/dán tiếng Trung, Anh, Nhật, Hàn... Từ đơn quen thuộc sẽ tra tức thì 0 ms offline."></textarea>
+        <div class="btn-row" style="margin-top:9px;">
           <button class="btn" onclick="document.getElementById('transInputText').value=''">Xóa</button>
-          <button class="btn btn-primary" id="btnTransTextRun" onclick="runTextTranslate()">Dịch ngay</button>
+          <button class="btn btn-primary" id="btnTransTextRun" onclick="runTextTranslate(false)">Dịch ngay</button>
         </div>
       </div>
 
       <div id="transResultPanel" class="panel hidden">
-        <div class="flex-between" style="margin-bottom:6px;">
+        <div class="flex-between" style="flex-wrap:wrap; margin-bottom:4px;">
           <strong style="font-size:13.5px; color:var(--cyan);">Bản dịch</strong>
           <div class="btn-row" style="flex:none;">
+            <button class="btn btn-sm btn-danger hidden" id="btnTransAbort" onclick="abortActive('trans')">Hủy</button>
             <button class="btn btn-sm" onclick="speakTrans()">Nghe</button>
             <button class="btn btn-sm" onclick="copyValue(lastTransResult)">Copy</button>
             <button class="btn btn-sm" onclick="shareValue('Bản dịch Smart Lens AI', lastTransResult)">Chia sẻ</button>
           </div>
         </div>
+        <div id="transTelemetry" class="telemetry hidden"></div>
         <div class="result-box selectable" id="transResultText"></div>
+        <div id="transAiUpgradeRow" class="btn-row hidden" style="margin-top:8px;">
+          <button class="btn btn-amber btn-sm" onclick="upgradeLastTransWithAi()">Dịch sâu / đầy đủ bằng AI</button>
+        </div>
         <div id="transOrigWrap" class="hidden" style="margin-top:10px;">
-          <label class="field-label">Văn bản gốc phát hiện</label>
-          <div class="result-box selectable" id="transOrigText" style="border-color:rgba(255,255,255,0.12); color:var(--muted); font-size:13px;"></div>
+          <label class="field-label">Văn bản gốc</label>
+          <div class="result-box selectable" id="transOrigText" style="border-color:rgba(255,255,255,0.12); color:var(--muted); font-size:12.8px;"></div>
         </div>
       </div>
     </div>
@@ -965,6 +1092,7 @@
       <div class="btn-row">
         <button class="btn btn-primary" onclick="captureQrAiFallback()">Quét AI từ Camera</button>
         <button class="btn" onclick="document.getElementById('pickerQr').click()">Chọn ảnh mã</button>
+        <button class="btn btn-sm torch-btn hidden" onclick="toggleTorch()">Đèn pin</button>
       </div>
       <div class="small-note" id="qrStatusHint">Đang tự động quét mã QR qua camera (BarcodeDetector / jsQR)...</div>
       <div id="qrResultPanel" class="panel hidden">
@@ -1048,43 +1176,78 @@
         <button class="tab-btn" id="tabSetHist" onclick="switchSetTab('hist')">Lịch sử (<span id="histCount">0</span>)</button>
       </div>
 
-      <div id="setConfigBox" class="panel" style="display:flex; flex-direction:column; gap:12px;">
+      <div id="setConfigBox" class="panel" style="display:flex; flex-direction:column; gap:11px;">
         <div>
           <label class="field-label">Gemini API Key (Google AI Studio)</label>
           <div style="display:flex; gap:8px;">
             <input type="password" id="cfgApiKey" placeholder="AIza..." style="flex:1;" />
             <button class="btn btn-sm" onclick="togglePassVis('cfgApiKey')">Hiện</button>
           </div>
-          <div class="small-note" style="margin-top:4px;">Khóa chỉ lưu cục bộ trong thiết bị và gọi trực tiếp tới API của Google.</div>
+          <div class="small-note" style="margin-top:4px;">Khóa chỉ lưu cục bộ trong thiết bị và gọi thẳng API Google (SSE Streaming).</div>
         </div>
 
         <div>
-          <label class="field-label">Model Vision / Dịch</label>
-          <input type="text" id="cfgModel" list="modelSuggestions" value="gemini-3.8-flash" />
+          <label class="field-label">Model Nhanh (Dịch & Nhận dạng mặc định)</label>
+          <input type="text" id="cfgFastModel" list="modelSuggestions" value="gemini-3.8-flash" />
           <datalist id="modelSuggestions">
             <option value="gemini-3.8-flash"></option>
             <option value="gemini-3.6-flash"></option>
             <option value="gemini-3.1-flash-lite"></option>
           </datalist>
-          <div class="btn-row" style="margin-top:8px;">
-            <button class="btn btn-sm" onclick="fetchAvailableModels()">Tải danh sách model khả dụng</button>
-            <button class="btn btn-sm" onclick="testGeminiConnection()">Kiểm tra API</button>
-          </div>
-          <div id="modelListMsg" class="small-note" style="margin-top:6px;"></div>
         </div>
+
+        <div>
+          <label class="field-label">Model Chuyên sâu (Tùy chọn cho "Phân tích sâu hơn" & OCR dài)</label>
+          <input type="text" id="cfgProModel" list="modelSuggestions" placeholder="Để trống = dùng chung Model Nhanh" />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-sm btn-primary" onclick="fetchAvailableModels(true)">Tự chọn model nhanh nhất</button>
+          <button class="btn btn-sm" onclick="fetchAvailableModels(false)">Tải model</button>
+          <button class="btn btn-sm" onclick="testGeminiConnection()">Đo tốc độ</button>
+        </div>
+        <div id="modelListMsg" class="small-note"></div>
 
         <div class="divider"></div>
 
-        <div>
-          <label class="field-label">Camera mặc định</label>
-          <select id="cfgFacing">
-            <option value="environment">Camera sau (khuyên dùng)</option>
-            <option value="user">Camera trước</option>
-          </select>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Mức suy luận (Thinking)</label>
+            <select id="cfgThinking">
+              <option value="off" selected>Tắt (nhanh nhất)</option>
+              <option value="default">Mặc định của model</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Chất lượng ảnh mặc định</label>
+            <select id="cfgImgPreset">
+              <option value="fast" selected>Nhanh (960px · q=0.72)</option>
+              <option value="balanced">Cân bằng (1200px · q=0.78)</option>
+              <option value="detail">Chi tiết (1600px · q=0.84)</option>
+            </select>
+          </div>
         </div>
-        <div class="flex-between">
-          <span style="font-size:14px;">Tự bật camera nền ở màn hình chính</span>
-          <input type="checkbox" id="cfgAutoCam" checked style="width:20px; height:20px;" />
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Camera mặc định</label>
+            <select id="cfgFacing">
+              <option value="environment">Camera sau</option>
+              <option value="user">Camera trước</option>
+            </select>
+          </div>
+          <div style="display:flex; flex-direction:column; justify-content:center;">
+            <label class="field-label" style="margin-bottom:6px;">Camera nền</label>
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+              <input type="checkbox" id="cfgAutoCam" checked style="width:18px; height:18px;" />
+              Tự bật màn hình chính
+            </label>
+          </div>
+        </div>
+
+        <div class="flex-between" style="background:rgba(255,255,255,0.04); padding:9px 11px; border-radius:12px;">
+          <span class="small-note">Bộ nhớ đệm dịch: <strong id="cacheCount" style="color:#fff;">0</strong> mục</span>
+          <button class="btn btn-sm btn-danger" onclick="clearCaches()">Xóa cache</button>
         </div>
 
         <div class="btn-row">
@@ -1105,30 +1268,278 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // ============== STORAGE & BRIDGE ==============
+    // ============== STORAGE & CONSTANTS ==============
     const STORAGE_CFG = 'smartlens_cfg_v1';
     const STORAGE_HIST = 'smartlens_hist_v1';
+    const STORAGE_CACHE = 'smartlens_trans_cache_v1';
+    const STORAGE_NOTHINK = 'smartlens_nothink_v1';
     const hasAndroid = () => typeof window.AndroidBridge !== 'undefined' && window.AndroidBridge !== null;
+
+    const IMG_PRESETS = {
+      fast: { maxSide: 960, quality: 0.72, label: 'Nhanh' },
+      balanced: { maxSide: 1200, quality: 0.78, label: 'Cân bằng' },
+      detail: { maxSide: 1600, quality: 0.84, label: 'Chi tiết' }
+    };
+
+    // Offline quick glossary (Trung / Anh -> Việt) cho UI camera, app, điện–điện tử, bao bì
+    const OFFLINE_GLOSSARY = {
+      // Camera / App UI (ZH)
+      '设置': 'Cài đặt',
+      '通用': 'Cài đặt chung',
+      '曝光': 'Độ phơi sáng',
+      '曝光补偿': 'Bù trừ phơi sáng',
+      '快门': 'Màn trập / Tốc độ chụp',
+      '快门速度': 'Tốc độ màn trập',
+      '光圈': 'Khẩu độ',
+      '白平衡': 'Cân bằng trắng',
+      '自动白平衡': 'Cân bằng trắng tự động',
+      '对焦': 'Lấy nét',
+      '自动对焦': 'Lấy nét tự động',
+      '手动对焦': 'Lấy nét thủ công',
+      '变焦': 'Thu phóng (Zoom)',
+      '闪光灯': 'Đèn flash',
+      '补光灯': 'Đèn trợ sáng',
+      '夜景': 'Chụp đêm',
+      '夜景模式': 'Chế độ ban đêm',
+      '人像': 'Chân dung',
+      '人像模式': 'Chế độ chân dung',
+      '风景': 'Phong cảnh',
+      '微距': 'Cận cảnh (Macro)',
+      '全景': 'Toàn cảnh (Panorama)',
+      '滤镜': 'Bộ lọc màu',
+      '美颜': 'Làm đẹp',
+      '相册': 'Thư viện ảnh',
+      '图库': 'Bộ sưu tập',
+      '保存': 'Lưu',
+      '导出': 'Xuất tệp',
+      '导入': 'Nhập tệp',
+      '删除': 'Xóa',
+      '取消': 'Hủy',
+      '确定': 'Xác nhận / OK',
+      '完成': 'Hoàn tất',
+      '返回': 'Quay lại',
+      '重试': 'Thử lại',
+      '分辨率': 'Độ phân giải',
+      '帧率': 'Tốc độ khung hình (FPS)',
+      '水印': 'Hình mờ (Watermark)',
+      '防抖': 'Chống rung',
+      '光学防抖': 'Chống rung quang học (OIS)',
+      '连拍': 'Chụp liên tiếp',
+      '定时': 'Hẹn giờ',
+      '网格': 'Lưới bố cục',
+      '参考线': 'Đường căn khung',
+      '专业模式': 'Chế độ chuyên nghiệp (Pro)',
+      '比例': 'Tỷ lệ khung hình',
+      '镜像': 'Lật gương',
+      '前置摄像头': 'Camera trước',
+      '后置摄像头': 'Camera sau',
+      '自动': 'Tự động',
+      '手动': 'Thủ công',
+      '开启': 'Bật',
+      '关闭': 'Tắt',
+      '亮度': 'Độ sáng',
+      '对比度': 'Độ tương phản',
+      '饱和度': 'Độ bão hòa màu',
+      '锐度': 'Độ sắc nét',
+      '测光': 'Đo sáng',
+      '延时摄影': 'Time-lapse',
+      '慢动作': 'Quay chậm (Slow-mo)',
+      '录像': 'Quay video',
+      '拍照': 'Chụp ảnh',
+      '扫码': 'Quét mã',
+      '识别': 'Nhận diện',
+      '翻译': 'Dịch thuật',
+      // Industrial / Electronics / Labels (ZH)
+      '电压': 'Điện áp',
+      '额定电压': 'Điện áp định mức',
+      '电流': 'Dòng điện',
+      '额定电流': 'Dòng điện định mức',
+      '功率': 'Công suất',
+      '额定功率': 'Công suất định mức',
+      '频率': 'Tần số',
+      '三相': 'Ba pha',
+      '单相': 'Một pha',
+      '接地': 'Nối đất (Tiếp địa)',
+      '过载': 'Quá tải',
+      '过流': 'Quá dòng',
+      '过压': 'Quá áp',
+      '欠压': 'Thấp áp',
+      '短路': 'Ngắn mạch',
+      '变频器': 'Biến tần (VFD)',
+      '接触器': 'Khởi động từ (Contactor)',
+      '热继电器': 'Rơ-le nhiệt',
+      '中间继电器': 'Rơ-le trung gian',
+      '时间继电器': 'Rơ-le thời gian (Timer)',
+      '断路器': 'Aptomat / Cầu dao tự động',
+      '空气开关': 'Aptomat (CB)',
+      '熔断器': 'Cầu chì',
+      '传感器': 'Cảm biến',
+      '光电传感器': 'Cảm biến quang',
+      '接近开关': 'Cảm biến tiệm cận',
+      '限位开关': 'Công tắc hành trình',
+      '按钮开关': 'Nút nhấn',
+      '指示灯': 'Đèn báo',
+      '输入': 'Ngõ vào (Input)',
+      '输出': 'Ngõ ra (Output)',
+      '运行': 'Chạy (RUN)',
+      '停止': 'Dừng (STOP)',
+      '复位': 'Đặt lại (RESET)',
+      '故障': 'Lỗi (FAULT)',
+      '报警': 'Cảnh báo (ALARM)',
+      '急停': 'Dừng khẩn cấp (E-STOP)',
+      '正转': 'Chạy thuận (FWD)',
+      '反转': 'Chạy nghịch (REV)',
+      '电容': 'Tụ điện',
+      '电阻': 'Điện trở',
+      '电感': 'Cuộn cảm',
+      '电源': 'Nguồn điện',
+      '开关电源': 'Nguồn tổ ong / Nguồn xung',
+      '正极': 'Cực dương (+)',
+      '负极': 'Cực âm (-)',
+      '变压器': 'Máy biến áp',
+      '电机': 'Động cơ điện',
+      '伺服电机': 'Động cơ Servo',
+      '步进电机': 'Động cơ bước',
+      '转速': 'Tốc độ quay (RPM)',
+      '扭矩': 'Mô-men xoắn',
+      '绝缘等级': 'Cấp cách điện',
+      '防护等级': 'Cấp bảo vệ (IP)',
+      '接线图': 'Sơ đồ đấu dây',
+      '参数': 'Thông số',
+      '说明书': 'Hướng dẫn sử dụng',
+      '型号': 'Mã sản phẩm / Model',
+      '序列号': 'Số sê-ri (S/N)',
+      '危险': 'NGUY HIỂM',
+      '警告': 'CẢNH BÁO',
+      '注意': 'CHÚ Ý',
+      '高压': 'Điện áp cao',
+      '小心触电': 'Cẩn thận điện giật',
+      '高温': 'Nhiệt độ cao / Bề mặt nóng',
+      '请勿拆卸': 'Không tự ý tháo rời',
+      // Packaging (ZH)
+      '生产日期': 'Ngày sản xuất (NSX)',
+      '保质期': 'Hạn sử dụng',
+      '有效期至': 'Có giá trị đến',
+      '净含量': 'Khối lượng / Dung tích tịnh',
+      '成分': 'Thành phần',
+      '配料': 'Nguyên liệu',
+      '使用方法': 'Cách sử dụng',
+      '注意事项': 'Lưu ý khi sử dụng',
+      '防水': 'Chống nước',
+      '防潮': 'Chống ẩm',
+      '易碎': 'Dễ vỡ',
+      '保持干燥': 'Giữ khô ráo',
+      '远离儿童': 'Tránh xa tầm tay trẻ em',
+      // Camera / App UI (EN)
+      'settings': 'Cài đặt',
+      'exposure': 'Độ phơi sáng',
+      'shutter speed': 'Tốc độ màn trập',
+      'aperture': 'Khẩu độ',
+      'white balance': 'Cân bằng trắng',
+      'autofocus': 'Lấy nét tự động',
+      'manual focus': 'Lấy nét thủ công',
+      'resolution': 'Độ phân giải',
+      'frame rate': 'Tốc độ khung hình (FPS)',
+      'aspect ratio': 'Tỷ lệ khung hình',
+      'burst mode': 'Chụp liên tiếp',
+      'stabilization': 'Chống rung',
+      'night mode': 'Chế độ ban đêm',
+      'portrait': 'Chân dung',
+      'panorama': 'Toàn cảnh',
+      'watermark': 'Hình mờ (Watermark)',
+      'gallery': 'Thư viện ảnh',
+      'export': 'Xuất tệp',
+      'grid': 'Lưới bố cục',
+      // Industrial / Electronics / Labels (EN)
+      'rated voltage': 'Điện áp định mức',
+      'rated current': 'Dòng điện định mức',
+      'rated power': 'Công suất định mức',
+      'frequency': 'Tần số',
+      'three-phase': 'Ba pha',
+      'single-phase': 'Một pha',
+      'overload': 'Quá tải',
+      'overcurrent': 'Quá dòng',
+      'short circuit': 'Ngắn mạch',
+      'circuit breaker': 'Aptomat / Cầu dao tự động',
+      'contactor': 'Khởi động từ (Contactor)',
+      'thermal relay': 'Rơ-le nhiệt',
+      'limit switch': 'Công tắc hành trình',
+      'proximity sensor': 'Cảm biến tiệm cận',
+      'photoelectric sensor': 'Cảm biến quang',
+      'emergency stop': 'Dừng khẩn cấp (E-STOP)',
+      'inverter': 'Biến tần (VFD)',
+      'power supply': 'Bộ nguồn',
+      'input': 'Ngõ vào (Input)',
+      'output': 'Ngõ ra (Output)',
+      'ground': 'Nối đất (Tiếp địa)',
+      'earth': 'Nối đất (Tiếp địa)',
+      'polarity': 'Cực tính (+/-)',
+      'wiring diagram': 'Sơ đồ đấu dây',
+      'insulation class': 'Cấp cách điện',
+      'high voltage': 'Điện áp cao',
+      'electric shock': 'Nguy cơ điện giật',
+      'do not disassemble': 'Không tự ý tháo rời',
+      'warning': 'Cảnh báo',
+      'caution': 'Chú ý',
+      'danger': 'Nguy hiểm',
+      // Packaging (EN)
+      'ingredients': 'Thành phần',
+      'nutrition facts': 'Thông tin dinh dưỡng',
+      'best before': 'Sử dụng tốt nhất trước ngày',
+      'expiry date': 'Hạn sử dụng (HSD)',
+      'mfg date': 'Ngày sản xuất (NSX)',
+      'net weight': 'Khối lượng tịnh',
+      'serial number': 'Số sê-ri (S/N)',
+      'keep dry': 'Giữ khô ráo',
+      'fragile': 'Hàng dễ vỡ',
+      'flammable': 'Dễ cháy',
+      'waterproof': 'Chống nước',
+      'keep out of reach of children': 'Để xa tầm tay trẻ em',
+      'directions for use': 'Hướng dẫn sử dụng',
+      'store in a cool dry place': 'Bảo quản nơi khô ráo, thoáng mát'
+    };
 
     let cfg = {
       apiKey: '',
-      model: 'gemini-3.8-flash',
+      fastModel: 'gemini-3.8-flash',
+      proModel: '',
+      thinkingMode: 'off',
+      imgPreset: 'fast',
       facing: 'environment',
       autoCam: true
     };
     let historyItems = [];
+    let transCache = {};
+    let noThinkModels = {};
+
     let currentSheet = null;
     let activeStream = null;
-    let camEnabled = false;
+    let activeVideoTrack = null;
+    let camTorchOn = false;
+    let camZoomCaps = null;
+
+    // Active AbortControllers by feature key
+    const aborters = { doc: null, obj: null, trans: null };
 
     // Feature states
-    let docPages = []; // { rawDataUrl, filter, rotation, processedDataUrl }
+    let docPages = [];
     let docIdx = -1;
     let docShowCamera = true;
-    let objImageData = null;
+
+    let objDomain = 'general';
+    let objCrop = false;
+    let objRawDataUrl = null;
     let objLastAnswer = '';
+
+    let transDomain = 'general';
+    let transOutputMode = 'fast'; // 'fast' | 'bilingual'
+    let transCrop = false;
+    let transEnhance = false;
+    let transAutoSpeak = false;
     let lastTransResult = '';
     let lastTransLangCode = 'vi';
+    let lastTransInputText = '';
+
     let lastQrRaw = '';
     let qrLoopTimer = null;
     let qrPaused = false;
@@ -1138,48 +1549,87 @@
     function loadState() {
       try {
         const s = JSON.parse(localStorage.getItem(STORAGE_CFG) || '{}');
-        cfg = Object.assign(cfg, s);
+        // Migrate legacy cfg.model -> cfg.fastModel cleanly
+        cfg.apiKey = s.apiKey || '';
+        cfg.fastModel = s.fastModel || s.model || 'gemini-3.8-flash';
+        cfg.proModel = s.proModel || '';
+        cfg.thinkingMode = s.thinkingMode || 'off';
+        cfg.imgPreset = IMG_PRESETS[s.imgPreset] ? s.imgPreset : 'fast';
+        cfg.facing = s.facing || 'environment';
+        cfg.autoCam = s.autoCam !== false;
       } catch (_) {}
       try {
         historyItems = JSON.parse(localStorage.getItem(STORAGE_HIST) || '[]');
         if (!Array.isArray(historyItems)) historyItems = [];
       } catch (_) { historyItems = []; }
+      try {
+        transCache = JSON.parse(localStorage.getItem(STORAGE_CACHE) || '{}') || {};
+      } catch (_) { transCache = {}; }
+      try {
+        noThinkModels = JSON.parse(localStorage.getItem(STORAGE_NOTHINK) || '{}') || {};
+      } catch (_) { noThinkModels = {}; }
+
       syncSettingsUi();
       renderHistory();
       updateBadges();
+      const gNote = document.getElementById('glossaryCountNote');
+      if (gNote) gNote.textContent = `${Object.keys(OFFLINE_GLOSSARY).length} thuật ngữ offline`;
     }
 
     function saveSettings() {
       cfg.apiKey = document.getElementById('cfgApiKey').value.trim();
-      cfg.model = document.getElementById('cfgModel').value.trim() || 'gemini-3.8-flash';
+      cfg.fastModel = (document.getElementById('cfgFastModel').value.trim() || 'gemini-3.8-flash').replace(/^models\//, '');
+      cfg.proModel = document.getElementById('cfgProModel').value.trim().replace(/^models\//, '');
+      cfg.thinkingMode = document.getElementById('cfgThinking').value;
+      cfg.imgPreset = document.getElementById('cfgImgPreset').value;
       cfg.facing = document.getElementById('cfgFacing').value;
       cfg.autoCam = document.getElementById('cfgAutoCam').checked;
       localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
       updateBadges();
-      toast('Đã lưu cài đặt');
-      if (cfg.autoCam && !currentSheet) {
-        startCamera();
-      } else if (!cfg.autoCam && !currentSheet) {
-        stopCamera();
-      }
+      toast('Đã lưu cài đặt v1.1');
+      if (cfg.autoCam && !currentSheet) startCamera();
+      else if (!cfg.autoCam && !currentSheet) stopCamera();
     }
 
     function syncSettingsUi() {
       document.getElementById('cfgApiKey').value = cfg.apiKey || '';
-      document.getElementById('cfgModel').value = cfg.model || 'gemini-3.8-flash';
+      document.getElementById('cfgFastModel').value = cfg.fastModel || 'gemini-3.8-flash';
+      document.getElementById('cfgProModel').value = cfg.proModel || '';
+      document.getElementById('cfgThinking').value = cfg.thinkingMode || 'off';
+      document.getElementById('cfgImgPreset').value = cfg.imgPreset || 'fast';
       document.getElementById('cfgFacing').value = cfg.facing || 'environment';
       document.getElementById('cfgAutoCam').checked = cfg.autoCam !== false;
+      document.getElementById('cacheCount').textContent = Object.keys(transCache).length;
     }
 
     function updateBadges() {
       const apiText = document.getElementById('apiStatusText');
       if (cfg.apiKey) {
-        apiText.textContent = cfg.model;
+        apiText.textContent = cfg.fastModel;
         apiText.parentElement.style.color = '#38D4FF';
       } else {
         apiText.textContent = 'Gắn API Key';
         apiText.parentElement.style.color = 'rgba(255,255,255,0.72)';
       }
+    }
+
+    function setTransCache(key, value) {
+      const keys = Object.keys(transCache);
+      if (keys.length >= 100) {
+        delete transCache[keys[0]];
+      }
+      transCache[key] = value;
+      try { localStorage.setItem(STORAGE_CACHE, JSON.stringify(transCache)); } catch (_) {}
+      document.getElementById('cacheCount').textContent = Object.keys(transCache).length;
+    }
+
+    function clearCaches() {
+      transCache = {};
+      noThinkModels = {};
+      localStorage.removeItem(STORAGE_CACHE);
+      localStorage.removeItem(STORAGE_NOTHINK);
+      document.getElementById('cacheCount').textContent = '0';
+      toast('Đã xóa bộ nhớ đệm');
     }
 
     function addHistory(type, title, body) {
@@ -1190,8 +1640,8 @@
         body: String(body || '').slice(0, 4000),
         ts: new Date().toLocaleString('vi-VN')
       });
-      if (historyItems.length > 50) historyItems.length = 50;
-      localStorage.setItem(STORAGE_HIST, JSON.stringify(historyItems));
+      if (historyItems.length > 60) historyItems.length = 60;
+      try { localStorage.setItem(STORAGE_HIST, JSON.stringify(historyItems)); } catch (_) {}
       renderHistory();
     }
 
@@ -1215,11 +1665,7 @@
         </div>
       `).join('');
     }
-
-    function copyHist(id) {
-      const it = historyItems.find(x => x.id === id);
-      if (it) copyValue(it.body);
-    }
+    function copyHist(id) { const it = historyItems.find(x => x.id === id); if (it) copyValue(it.body); }
     function delHist(id) {
       historyItems = historyItems.filter(x => x.id !== id);
       localStorage.setItem(STORAGE_HIST, JSON.stringify(historyItems));
@@ -1239,20 +1685,92 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
     }
 
     function triggerFlash() {
       const f = document.getElementById('flash');
       f.classList.add('on');
       if (hasAndroid()) { try { window.AndroidBridge.haptic(); } catch (_) {} }
-      setTimeout(() => f.classList.remove('on'), 120);
+      setTimeout(() => f.classList.remove('on'), 110);
     }
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[c]));
+    }
+
+    function escapeJs(s) {
+      return escapeHtml(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n'));
+    }
+
+    function stripMarkdown(s) {
+      return String(s || '')
+        .replace(/^#{1,6}\s+/gm, '')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/^\s*[-*]\s+/gm, '• ')
+        .trim();
+    }
+
+    // Safe XSS-proof Markdown renderer for rich encyclopedia cards
+    function renderRichText(raw) {
+      const safe = escapeHtml(String(raw || ''));
+      const lines = safe.split(/\r?\n/);
+      let out = [];
+      let inList = false;
+
+      const formatInline = (txt) => txt
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t) {
+          if (inList) { out.push('</ul>'); inList = false; }
+          continue;
+        }
+        const hMatch = t.match(/^#{1,4}\s+(.+)$/);
+        if (hMatch) {
+          if (inList) { out.push('</ul>'); inList = false; }
+          out.push(`<h4>${formatInline(hMatch[1])}</h4>`);
+          continue;
+        }
+        const liMatch = t.match(/^(?:[-*•])\s+(.+)$/);
+        if (liMatch) {
+          if (!inList) { out.push('<ul>'); inList = true; }
+          out.push(`<li>${formatInline(liMatch[1])}</li>`);
+          continue;
+        }
+        if (inList) { out.push('</ul>'); inList = false; }
+        out.push(`<p>${formatInline(t)}</p>`);
+      }
+      if (inList) out.push('</ul>');
+      return out.join('');
+    }
+
+    function dataUrlKb(dataUrl) {
+      if (!dataUrl) return 0;
+      const idx = dataUrl.indexOf(',');
+      const b64 = idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl;
+      return Math.round((b64.length * 0.75) / 1024);
+    }
+
+    function extractJsonObject(text) {
+      const s = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+      const first = s.indexOf('{');
+      const last = s.lastIndexOf('}');
+      if (first >= 0 && last > first) return JSON.parse(s.slice(first, last + 1));
+      return JSON.parse(s);
+    }
+
+    function setTelemetry(elId, text, cls = '') {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.className = 'telemetry' + (cls ? ' ' + cls : '');
+      el.textContent = text;
+      el.classList.remove('hidden');
     }
 
     function copyValue(text) {
@@ -1268,7 +1786,6 @@
         fallbackCopy(text);
       }
     }
-
     function fallbackCopy(text) {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -1278,18 +1795,12 @@
       ta.remove();
       toast('Đã sao chép');
     }
-
     function shareValue(title, text) {
       if (!text) return;
-      if (hasAndroid()) {
-        window.AndroidBridge.shareText(title, text);
-      } else if (navigator.share) {
-        navigator.share({ title, text }).catch(() => {});
-      } else {
-        copyValue(text);
-      }
+      if (hasAndroid()) window.AndroidBridge.shareText(title, text);
+      else if (navigator.share) navigator.share({ title, text }).catch(() => {});
+      else copyValue(text);
     }
-
     function speakText(text, lang) {
       if (!text) return;
       if (hasAndroid()) {
@@ -1302,30 +1813,21 @@
         const u = new SpeechSynthesisUtterance(text);
         u.lang = lang === 'vi' ? 'vi-VN' : lang;
         speechSynthesis.speak(u);
-      } else {
-        toast('Thiết bị chưa hỗ trợ đọc TTS');
-      }
+      } else toast('Thiết bị chưa hỗ trợ đọc TTS');
     }
-
     function stopSpeech() {
       if (hasAndroid()) window.AndroidBridge.stopSpeak();
       else if ('speechSynthesis' in window) speechSynthesis.cancel();
       toast('Đã dừng đọc');
     }
-
     function togglePassVis(id) {
       const el = document.getElementById(id);
       el.type = el.type === 'password' ? 'text' : 'password';
     }
-
     function openExternal(url) {
-      if (hasAndroid()) {
-        window.AndroidBridge.openExternalUrl(url);
-      } else {
-        window.open(url, '_blank', 'noopener');
-      }
+      if (hasAndroid()) window.AndroidBridge.openExternalUrl(url);
+      else window.open(url, '_blank', 'noopener');
     }
-
     function savePng(dataUrl, filename) {
       if (hasAndroid()) {
         const ok = window.AndroidBridge.saveImage(dataUrl, filename);
@@ -1337,7 +1839,6 @@
       a.download = filename;
       a.click();
     }
-
     function saveTxt(content, filename) {
       if (hasAndroid()) {
         const ok = window.AndroidBridge.saveText(content, filename);
@@ -1350,17 +1851,12 @@
       a.download = filename;
       a.click();
     }
-
     function handleCloseApp() {
-      stopCamera();
-      stopSpeech();
-      if (hasAndroid()) {
-        window.AndroidBridge.closeApp();
-      } else {
-        toast('Đang chạy ở trình duyệt (APK sẽ thoát ứng dụng)');
-      }
+      abortActive('doc'); abortActive('obj'); abortActive('trans');
+      stopCamera(); stopSpeech();
+      if (hasAndroid()) window.AndroidBridge.closeApp();
+      else toast('Đang chạy ở trình duyệt (APK sẽ thoát ứng dụng)');
     }
-
     function langNameToCode(name) {
       if (name.includes('Việt')) return 'vi';
       if (name.includes('Anh')) return 'en';
@@ -1372,6 +1868,13 @@
       if (name.includes('Nga')) return 'ru';
       if (name.includes('Thái')) return 'th';
       return 'vi';
+    }
+
+    function abortActive(key) {
+      if (aborters[key]) {
+        try { aborters[key].abort(); } catch (_) {}
+        aborters[key] = null;
+      }
     }
 
     // ============== CAMERA MANAGEMENT ==============
@@ -1394,17 +1897,66 @@
           audio: false
         });
         activeStream = stream;
-        camEnabled = true;
+        activeVideoTrack = stream.getVideoTracks()[0] || null;
+        camTorchOn = false;
+        updateCameraCapabilitiesUi();
         document.getElementById('camDot').classList.add('live');
         document.getElementById('camStatusText').textContent = 'Camera bật';
         attachStreamToCurrentVideo();
         return true;
-      } catch (err) {
-        camEnabled = false;
+      } catch (_) {
         document.getElementById('camDot').classList.remove('live');
         document.getElementById('camStatusText').textContent = 'Bật camera';
         return false;
       }
+    }
+
+    function updateCameraCapabilitiesUi() {
+      const caps = activeVideoTrack && activeVideoTrack.getCapabilities ? activeVideoTrack.getCapabilities() : {};
+      const hasTorch = !!caps.torch;
+      document.querySelectorAll('.torch-btn').forEach(b => {
+        b.classList.toggle('hidden', !hasTorch);
+        b.classList.remove('active');
+      });
+
+      if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+        camZoomCaps = caps.zoom;
+        const maxZ = Math.min(caps.zoom.max, 4);
+        ['objZoomWrap', 'transZoomWrap'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+        ['objZoomRange', 'transZoomRange'].forEach(id => {
+          const el = document.getElementById(id);
+          el.min = caps.zoom.min;
+          el.max = maxZ;
+          el.step = Math.max(0.1, caps.zoom.step || 0.1);
+          el.value = caps.zoom.min;
+        });
+        ['objZoomVal', 'transZoomVal'].forEach(id => document.getElementById(id).textContent = `${Number(caps.zoom.min).toFixed(1)}x`);
+      } else {
+        camZoomCaps = null;
+        ['objZoomWrap', 'transZoomWrap'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      }
+    }
+
+    async function toggleTorch() {
+      if (!activeVideoTrack || !activeVideoTrack.applyConstraints) return;
+      camTorchOn = !camTorchOn;
+      try {
+        await activeVideoTrack.applyConstraints({ advanced: [{ torch: camTorchOn }] });
+        document.querySelectorAll('.torch-btn').forEach(b => b.classList.toggle('active', camTorchOn));
+      } catch (_) {
+        camTorchOn = false;
+        toast('Thiết bị không hỗ trợ bật đèn pin khi quay');
+      }
+    }
+
+    async function setCameraZoom(val) {
+      const z = parseFloat(val);
+      ['objZoomRange', 'transZoomRange'].forEach(id => document.getElementById(id).value = z);
+      ['objZoomVal', 'transZoomVal'].forEach(id => document.getElementById(id).textContent = `${z.toFixed(1)}x`);
+      if (!activeVideoTrack || !camZoomCaps) return;
+      try {
+        await activeVideoTrack.applyConstraints({ advanced: [{ zoom: z }] });
+      } catch (_) {}
     }
 
     function stopCamera() {
@@ -1413,8 +1965,9 @@
       if (activeStream) {
         activeStream.getTracks().forEach(t => t.stop());
         activeStream = null;
+        activeVideoTrack = null;
       }
-      camEnabled = false;
+      camTorchOn = false;
       document.getElementById('cameraBg').classList.remove('active');
       document.getElementById('cameraBg').srcObject = null;
       document.getElementById('camDot').classList.remove('live');
@@ -1430,13 +1983,7 @@
         return;
       }
       bg.classList.remove('active');
-      const map = {
-        doc: 'docVideo',
-        obj: 'objVideo',
-        translate: 'transVideo',
-        qr: 'qrVideo',
-        wifi: 'wifiVideo'
-      };
+      const map = { doc: 'docVideo', obj: 'objVideo', translate: 'transVideo', qr: 'qrVideo', wifi: 'wifiVideo' };
       const vidId = map[currentSheet];
       if (vidId) {
         const v = document.getElementById(vidId);
@@ -1461,28 +2008,47 @@
       }
     });
 
-    function captureVideoFrame(videoEl, maxSide = 1600, quality = 0.84) {
+    // Smart capture mapping object-fit:cover + optional central crop + optional text contrast enhance
+    function captureVideoFrame(videoEl, { maxSide = 960, quality = 0.72, cropCenter = false, enhanceText = false } = {}) {
       if (!videoEl || videoEl.videoWidth === 0) return null;
-      let w = videoEl.videoWidth;
-      let h = videoEl.videoHeight;
-      if (Math.max(w, h) > maxSide) {
-        const r = maxSide / Math.max(w, h);
-        w = Math.round(w * r);
-        h = Math.round(h * r);
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (cropCenter) {
+        // Compute visible cover rectangle, then take 72% x 58% center box
+        const rect = videoEl.getBoundingClientRect();
+        const elemRatio = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : 4 / 3;
+        const vidRatio = vw / vh;
+        let visW = vw, visH = vh;
+        if (vidRatio > elemRatio) { visW = vh * elemRatio; }
+        else { visH = vw / elemRatio; }
+        sw = Math.round(visW * 0.74);
+        sh = Math.round(visH * 0.62);
+        sx = Math.round((vw - sw) / 2);
+        sy = Math.round((vh - sh) / 2);
+      }
+
+      let dw = sw, dh = sh;
+      if (Math.max(dw, dh) > maxSide) {
+        const r = maxSide / Math.max(dw, dh);
+        dw = Math.round(dw * r);
+        dh = Math.round(dh * r);
       }
       const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      c.getContext('2d').drawImage(videoEl, 0, 0, w, h);
+      c.width = dw;
+      c.height = dh;
+      const ctx = c.getContext('2d');
+      if (enhanceText) ctx.filter = 'contrast(1.22) brightness(1.05)';
+      ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, dw, dh);
       return c.toDataURL('image/jpeg', quality);
     }
 
-    function compressDataUrl(fileOrDataUrl, maxSide = 1600, quality = 0.84) {
+    function compressDataUrl(fileOrDataUrl, maxSide = 960, quality = 0.72, enhanceText = false) {
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
-          let w = img.width;
-          let h = img.height;
+          let w = img.width, h = img.height;
           if (Math.max(w, h) > maxSide) {
             const r = maxSide / Math.max(w, h);
             w = Math.round(w * r);
@@ -1491,7 +2057,9 @@
           const c = document.createElement('canvas');
           c.width = w;
           c.height = h;
-          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          const ctx = c.getContext('2d');
+          if (enhanceText) ctx.filter = 'contrast(1.22) brightness(1.05)';
+          ctx.drawImage(img, 0, 0, w, h);
           resolve(c.toDataURL('image/jpeg', quality));
         };
         img.onerror = reject;
@@ -1535,19 +2103,12 @@
       document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open'));
       document.getElementById('homeScreen').classList.remove('hidden');
       currentSheet = null;
-      if (cfg.autoCam) {
-        attachStreamToCurrentVideo();
-      } else {
-        stopCamera();
-      }
+      if (cfg.autoCam) attachStreamToCurrentVideo();
+      else stopCamera();
     }
 
-    // Android lifecycle & back hooks
     window.__handleBackButton = function() {
-      if (currentSheet) {
-        closeSheet();
-        return 'handled';
-      }
+      if (currentSheet) { closeSheet(); return 'handled'; }
       return 'exit';
     };
     window.__onAppPause = function() {
@@ -1556,6 +2117,7 @@
       if (activeStream) {
         activeStream.getTracks().forEach(t => t.stop());
         activeStream = null;
+        activeVideoTrack = null;
         document.getElementById('camDot').classList.remove('live');
       }
     };
@@ -1565,65 +2127,225 @@
           if (currentSheet === 'qr' && !qrPaused) startQrLoop();
           if (currentSheet === 'wifi') startWifiScanLoop();
         });
-      } else if (!currentSheet && cfg.autoCam) {
-        startCamera();
-      }
+      } else if (!currentSheet && cfg.autoCam) startCamera();
     };
     window.__onCameraPermissionGranted = function() {
-      if (cfg.autoCam || currentSheet) {
-        startCamera();
-      }
+      if (cfg.autoCam || currentSheet) startCamera();
     };
 
-    // ============== GEMINI API ==============
-    async function callGemini({ prompt, imageDataUrl = null, jsonMode = false }) {
+    // ============== GEMINI STREAMING ENGINE ==============
+    function buildGeminiBody({ prompt, systemInstruction = '', imageDataUrl = null, jsonMode = false, temperature = 0.2, maxOutputTokens = 1024, disableThinking = false }) {
+      const parts = [{ text: prompt }];
+      if (imageDataUrl) {
+        const match = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+        if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+      }
+      const genCfg = { temperature, maxOutputTokens };
+      if (jsonMode) genCfg.responseMimeType = 'application/json';
+      if (disableThinking) genCfg.thinkingConfig = { thinkingBudget: 0 };
+
+      const body = { contents: [{ role: 'user', parts }], generationConfig: genCfg };
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+      return body;
+    }
+
+    async function callGeminiStream({
+      prompt,
+      systemInstruction = '',
+      imageDataUrl = null,
+      jsonMode = false,
+      modelOverride = '',
+      forceThinkingDefault = false,
+      temperature = 0.2,
+      maxOutputTokens = 1024,
+      abortKey = null,
+      timeoutMs = 38000,
+      onChunk = null
+    }) {
       if (!cfg.apiKey) {
         openSheet('settings');
         throw new Error('Vui lòng nhập Gemini API Key trong Cài đặt trước khi dùng AI.');
       }
-      const model = (cfg.model || 'gemini-3.8-flash').replace(/^models\//, '');
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
-      const parts = [{ text: prompt }];
-      if (imageDataUrl) {
-        const match = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-        if (match) {
-          parts.push({
-            inlineData: {
-              mimeType: match[1],
-              data: match[2]
+
+      const model = (modelOverride || cfg.fastModel || 'gemini-3.8-flash').replace(/^models\//, '');
+      const shouldDisableThink = !forceThinkingDefault && cfg.thinkingMode === 'off' && !noThinkModels[model];
+
+      const controller = new AbortController();
+      if (abortKey) {
+        abortActive(abortKey);
+        aborters[abortKey] = controller;
+      }
+      const timer = setTimeout(() => controller.abort(new Error('timeout')), timeoutMs);
+
+      const t0 = performance.now();
+      let ttftMs = null;
+
+      async function attempt(useStream, disableThink) {
+        const ep = useStream ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${ep}key=${encodeURIComponent(cfg.apiKey)}`;
+        const payload = buildGeminiBody({ prompt, systemInstruction, imageDataUrl, jsonMode, temperature, maxOutputTokens, disableThinking: disableThink });
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          const errMsg = errJson?.error?.message || `HTTP ${res.status}`;
+          const err = new Error(errMsg);
+          err.status = res.status;
+          throw err;
+        }
+
+        if (!useStream || !res.body || !res.body.getReader) {
+          const json = await res.json().catch(() => ({}));
+          const text = (json?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+          if (!text) throw new Error('AI không trả về nội dung.');
+          ttftMs = Math.round(performance.now() - t0);
+          if (onChunk) onChunk(text, text, ttftMs);
+          return text;
+        }
+
+        // SSE stream reading
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let fullText = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const dataStr = trimmed.slice(5).trim();
+            if (!dataStr || dataStr === '[DONE]') continue;
+            try {
+              const obj = JSON.parse(dataStr);
+              const parts = obj?.candidates?.[0]?.content?.parts || [];
+              let piece = '';
+              for (const p of parts) {
+                if (!p.thought && p.text) piece += p.text;
+              }
+              if (piece) {
+                if (ttftMs === null) ttftMs = Math.round(performance.now() - t0);
+                fullText += piece;
+                if (onChunk) onChunk(fullText, piece, ttftMs);
+              }
+            } catch (_) {}
+          }
+        }
+        // Flush trailing line
+        if (buffer.trim().startsWith('data:')) {
+          try {
+            const obj = JSON.parse(buffer.trim().slice(5).trim());
+            const parts = obj?.candidates?.[0]?.content?.parts || [];
+            for (const p of parts) {
+              if (!p.thought && p.text) {
+                if (ttftMs === null) ttftMs = Math.round(performance.now() - t0);
+                fullText += p.text;
+              }
             }
-          });
+            if (onChunk && fullText) onChunk(fullText, '', ttftMs);
+          } catch (_) {}
         }
+
+        if (!fullText.trim()) throw new Error('AI không trả về nội dung.');
+        return fullText.trim();
       }
-      const body = {
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature: 0.2
+
+      try {
+        let disableThink = shouldDisableThink;
+        let text = '';
+        try {
+          text = await attempt(true, disableThink);
+        } catch (err) {
+          if (controller.signal.aborted) throw err;
+          // Auto-strip thinkingConfig if model rejects it, cache so future calls skip retry
+          if (disableThink && err.status === 400 && /think|unknown name|invalid argument/i.test(err.message)) {
+            noThinkModels[model] = 1;
+            try { localStorage.setItem(STORAGE_NOTHINK, JSON.stringify(noThinkModels)); } catch (_) {}
+            disableThink = false;
+            try {
+              text = await attempt(true, false);
+            } catch (err2) {
+              if (controller.signal.aborted) throw err2;
+              text = await attempt(false, false);
+            }
+          } else if (err.status !== 401 && err.status !== 403 && err.status !== 404 && err.status !== 429) {
+            // Fallback to non-streaming endpoint once
+            text = await attempt(false, disableThink);
+          } else {
+            throw err;
+          }
         }
-      };
-      if (jsonMode) {
-        body.generationConfig.responseMimeType = 'application/json';
+        const totalMs = Math.round(performance.now() - t0);
+        return { text, ttftMs: ttftMs ?? totalMs, totalMs, model };
+      } catch (err) {
+        if (err.name === 'AbortError' || controller.signal.aborted) {
+          if (controller.signal.reason && String(controller.signal.reason).includes('timeout')) {
+            throw new Error(`Quá thời gian chờ (${Math.round(timeoutMs / 1000)}s). Hãy kiểm tra mạng hoặc đổi sang Model Nhanh.`);
+          }
+          const ab = new Error('Đã hủy yêu cầu.');
+          ab.isAbort = true;
+          throw ab;
+        }
+        throw new Error(`Lỗi Gemini (${model}): ${err.message}`);
+      } finally {
+        clearTimeout(timer);
+        if (abortKey && aborters[abortKey] === controller) aborters[abortKey] = null;
       }
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const errMsg = json?.error?.message || `HTTP ${res.status}`;
-        throw new Error(`Lỗi Gemini API: ${errMsg}`);
-      }
-      const text = (json?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-      if (!text) throw new Error('AI không trả về nội dung.');
-      return text;
     }
 
-    async function fetchAvailableModels() {
+    // Legacy single-shot wrapper for Wi-Fi / QR fallback
+    async function callGemini(opts) {
+      const r = await callGeminiStream(Object.assign({ maxOutputTokens: 512 }, opts));
+      return r.text;
+    }
+
+    function scoreFastModel(name) {
+      const n = name.toLowerCase();
+      if (/embedding|tts|audio|imagen|veo|aqa|robotics|learnlm|computer-use|nano/.test(n)) return -1;
+      let score = 0;
+      if (n.includes('flash-lite')) score += 400;
+      else if (n.includes('flash')) score += 280;
+      else if (n.includes('pro')) score += 80;
+      const verMatch = n.match(/gemini-(\d+(?:\.\d+)?)/);
+      if (verMatch) score += parseFloat(verMatch[1]) * 25;
+      if (n.includes('latest')) score += 15;
+      if (n.includes('exp') || n.includes('thinking')) score -= 60;
+      if (n.includes('preview')) score -= 12;
+      if (n.includes('image')) score -= 200;
+      return score;
+    }
+
+    function scoreProModel(name) {
+      const n = name.toLowerCase();
+      if (/embedding|tts|audio|imagen|veo|aqa|robotics|learnlm|computer-use|nano|image/.test(n)) return -1;
+      let score = 0;
+      if (n.includes('pro')) score += 400;
+      else if (n.includes('flash') && !n.includes('lite')) score += 300;
+      else if (n.includes('flash-lite')) score += 120;
+      const verMatch = n.match(/gemini-(\d+(?:\.\d+)?)/);
+      if (verMatch) score += parseFloat(verMatch[1]) * 25;
+      if (n.includes('exp')) score -= 40;
+      if (n.includes('preview')) score -= 10;
+      return score;
+    }
+
+    async function fetchAvailableModels(autoPick = false) {
       const key = document.getElementById('cfgApiKey').value.trim();
       const msg = document.getElementById('modelListMsg');
       if (!key) { msg.textContent = 'Nhập API Key trước khi tải danh sách model.'; return; }
-      msg.textContent = 'Đang tải danh sách model...';
+      msg.textContent = 'Đang kiểm tra danh sách model từ Google...';
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
         const data = await res.json();
@@ -1631,10 +2353,24 @@
         const list = (data.models || [])
           .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
           .map(m => (m.name || '').replace(/^models\//, ''))
-          .filter(n => n.includes('gemini'));
+          .filter(n => n.includes('gemini') && scoreFastModel(n) > 0);
         const dl = document.getElementById('modelSuggestions');
         dl.innerHTML = list.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
-        msg.textContent = `Tìm thấy ${list.length} model: ${list.slice(0, 6).join(', ')}${list.length > 6 ? '...' : ''}`;
+
+        if (autoPick && list.length) {
+          const fastSorted = list.slice().sort((a, b) => scoreFastModel(b) - scoreFastModel(a));
+          const proSorted = list.slice().sort((a, b) => scoreProModel(b) - scoreProModel(a));
+          document.getElementById('cfgFastModel').value = fastSorted[0];
+          document.getElementById('cfgProModel').value = proSorted[0] !== fastSorted[0] ? proSorted[0] : '';
+          cfg.apiKey = key;
+          cfg.fastModel = fastSorted[0];
+          cfg.proModel = proSorted[0] !== fastSorted[0] ? proSorted[0] : '';
+          localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
+          updateBadges();
+          msg.textContent = `Đã tự chọn: Nhanh = ${cfg.fastModel}${cfg.proModel ? ' | Chuyên sâu = ' + cfg.proModel : ''} (trong ${list.length} model).`;
+        } else {
+          msg.textContent = `Tìm thấy ${list.length} model: ${list.slice(0, 6).join(', ')}${list.length > 6 ? '...' : ''}`;
+        }
       } catch (e) {
         msg.textContent = 'Lỗi tải model: ' + e.message;
       }
@@ -1643,14 +2379,17 @@
     async function testGeminiConnection() {
       const msg = document.getElementById('modelListMsg');
       cfg.apiKey = document.getElementById('cfgApiKey').value.trim();
-      cfg.model = document.getElementById('cfgModel').value.trim() || 'gemini-3.8-flash';
+      cfg.fastModel = document.getElementById('cfgFastModel').value.trim() || 'gemini-3.8-flash';
+      cfg.thinkingMode = document.getElementById('cfgThinking').value;
       if (!cfg.apiKey) { msg.textContent = 'Chưa nhập API Key.'; return; }
-      const t0 = performance.now();
-      msg.textContent = 'Đang kiểm tra...';
+      msg.textContent = `Đang đo tốc độ ${cfg.fastModel}...`;
       try {
-        const reply = await callGemini({ prompt: 'Trả lời ngắn đúng 1 từ: OK' });
-        const ms = Math.round(performance.now() - t0);
-        msg.textContent = `Kết nối OK (${ms} ms): ${reply}`;
+        const r = await callGeminiStream({
+          prompt: 'Trả lời đúng 1 từ: OK',
+          maxOutputTokens: 20,
+          timeoutMs: 20000
+        });
+        msg.textContent = `Kết nối OK · Chữ đầu: ${(r.ttftMs/1000).toFixed(2)}s · Tổng: ${(r.totalMs/1000).toFixed(2)}s · Thinking: ${noThinkModels[r.model] ? 'model không cho tắt' : cfg.thinkingMode}`;
       } catch (e) {
         msg.textContent = e.message;
       }
@@ -1660,46 +2399,67 @@
     async function captureFromStage(mode) {
       if (!activeStream) {
         const ok = await startCamera();
-        if (!ok) {
-          toast('Chưa có quyền camera. Hãy chọn ảnh từ máy.');
-          return;
-        }
+        if (!ok) { toast('Chưa có quyền camera. Hãy chọn ảnh từ máy.'); return; }
       }
+      const preset = IMG_PRESETS[cfg.imgPreset] || IMG_PRESETS.fast;
       const vidMap = { doc: 'docVideo', obj: 'objVideo', translate: 'transVideo', wifi: 'wifiVideo' };
-      const dataUrl = captureVideoFrame(document.getElementById(vidMap[mode]));
-      if (!dataUrl) {
-        toast('Camera chưa sẵn sàng');
-        return;
+      const vidEl = document.getElementById(vidMap[mode]);
+
+      if (mode === 'doc') {
+        const dataUrl = captureVideoFrame(vidEl, { maxSide: 1600, quality: 0.84 });
+        if (!dataUrl) { toast('Camera chưa sẵn sàng'); return; }
+        triggerFlash();
+        addDocPage(dataUrl);
+      } else if (mode === 'obj') {
+        const fastUrl = captureVideoFrame(vidEl, { maxSide: preset.maxSide, quality: preset.quality, cropCenter: objCrop });
+        if (!fastUrl) { toast('Camera chưa sẵn sàng'); return; }
+        triggerFlash();
+        objRawDataUrl = (preset.maxSide >= 1600)
+          ? fastUrl
+          : (captureVideoFrame(vidEl, { maxSide: 1600, quality: 0.84, cropCenter: objCrop }) || fastUrl);
+        processObjImage(fastUrl, false);
+      } else if (mode === 'translate') {
+        const dataUrl = captureVideoFrame(vidEl, { maxSide: preset.maxSide, quality: Math.min(0.84, preset.quality + 0.04), cropCenter: transCrop, enhanceText: transEnhance });
+        if (!dataUrl) { toast('Camera chưa sẵn sàng'); return; }
+        triggerFlash();
+        processTransImage(dataUrl);
+      } else if (mode === 'wifi') {
+        const dataUrl = captureVideoFrame(vidEl, { maxSide: 1080, quality: 0.78 });
+        if (!dataUrl) { toast('Camera chưa sẵn sàng'); return; }
+        triggerFlash();
+        processWifiImage(dataUrl);
       }
-      triggerFlash();
-      if (mode === 'doc') addDocPage(dataUrl);
-      else if (mode === 'obj') processObjImage(dataUrl);
-      else if (mode === 'translate') processTransImage(dataUrl);
-      else if (mode === 'wifi') processWifiImage(dataUrl);
     }
 
-    // File pickers bindings
     document.getElementById('pickerDoc').addEventListener('change', async (e) => {
       for (const f of Array.from(e.target.files || [])) {
-        const d = await compressDataUrl(f, 1600, 0.86);
-        addDocPage(d);
+        addDocPage(await compressDataUrl(f, 1600, 0.85));
       }
       e.target.value = '';
     });
     document.getElementById('pickerObj').addEventListener('change', async (e) => {
-      if (e.target.files?.[0]) processObjImage(await compressDataUrl(e.target.files[0], 1400, 0.84));
+      if (e.target.files?.[0]) {
+        const f = e.target.files[0];
+        const preset = IMG_PRESETS[cfg.imgPreset] || IMG_PRESETS.fast;
+        objRawDataUrl = await compressDataUrl(f, 1600, 0.84);
+        const fastUrl = await compressDataUrl(f, preset.maxSide, preset.quality);
+        processObjImage(fastUrl, false);
+      }
       e.target.value = '';
     });
     document.getElementById('pickerTranslate').addEventListener('change', async (e) => {
-      if (e.target.files?.[0]) processTransImage(await compressDataUrl(e.target.files[0], 1600, 0.86));
+      if (e.target.files?.[0]) {
+        const preset = IMG_PRESETS[cfg.imgPreset] || IMG_PRESETS.fast;
+        processTransImage(await compressDataUrl(e.target.files[0], preset.maxSide, Math.min(0.84, preset.quality + 0.04), transEnhance));
+      }
       e.target.value = '';
     });
     document.getElementById('pickerQr').addEventListener('change', async (e) => {
-      if (e.target.files?.[0]) decodeQrFromImage(await compressDataUrl(e.target.files[0], 1400, 0.9));
+      if (e.target.files?.[0]) decodeQrFromImage(await compressDataUrl(e.target.files[0], 1400, 0.88));
       e.target.value = '';
     });
     document.getElementById('pickerWifi').addEventListener('change', async (e) => {
-      if (e.target.files?.[0]) processWifiImage(await compressDataUrl(e.target.files[0], 1400, 0.86));
+      if (e.target.files?.[0]) processWifiImage(await compressDataUrl(e.target.files[0], 1080, 0.78));
       e.target.value = '';
     });
 
@@ -1711,31 +2471,15 @@
       renderDocState();
       toast(`Đã thêm trang ${docPages.length}`);
     }
-
     function clearDocs() {
-      docPages = [];
-      docIdx = -1;
-      docShowCamera = true;
+      abortActive('doc');
+      docPages = []; docIdx = -1; docShowCamera = true;
       document.getElementById('docResultPanel').classList.add('hidden');
       renderDocState();
     }
-
-    function toggleDocPreviewMode() {
-      docShowCamera = !docShowCamera;
-      renderDocState();
-    }
-
-    function setDocFilter(filter) {
-      if (docIdx < 0) return;
-      docPages[docIdx].filter = filter;
-      applyDocTransform(docPages[docIdx]);
-    }
-
-    function rotateDoc() {
-      if (docIdx < 0) return;
-      docPages[docIdx].rotation = (docPages[docIdx].rotation + 90) % 360;
-      applyDocTransform(docPages[docIdx]);
-    }
+    function toggleDocPreviewMode() { docShowCamera = !docShowCamera; renderDocState(); }
+    function setDocFilter(filter) { if (docIdx < 0) return; docPages[docIdx].filter = filter; applyDocTransform(docPages[docIdx]); }
+    function rotateDoc() { if (docIdx < 0) return; docPages[docIdx].rotation = (docPages[docIdx].rotation + 90) % 360; applyDocTransform(docPages[docIdx]); }
 
     function applyDocTransform(page) {
       const img = new Image();
@@ -1766,7 +2510,6 @@
       const v = document.getElementById('docVideo');
       const c = document.getElementById('docCanvas');
       document.getElementById('docCount').textContent = docPages.length;
-
       if (!docPages.length) {
         panel.classList.add('hidden');
         v.classList.remove('hidden');
@@ -1775,23 +2518,14 @@
       }
       panel.classList.remove('hidden');
       document.getElementById('docModeBtn').textContent = docShowCamera ? 'Xem trang' : 'Xem camera';
-
-      if (docShowCamera) {
-        v.classList.remove('hidden');
-        c.classList.add('hidden');
-      } else {
-        v.classList.add('hidden');
-        c.classList.remove('hidden');
-        if (!skipTransform && docIdx >= 0) {
-          applyDocTransform(docPages[docIdx]);
-          return;
-        }
+      if (docShowCamera) { v.classList.remove('hidden'); c.classList.add('hidden'); }
+      else {
+        v.classList.add('hidden'); c.classList.remove('hidden');
+        if (!skipTransform && docIdx >= 0) { applyDocTransform(docPages[docIdx]); return; }
       }
-
       document.querySelectorAll('#docBatchPanel .chip[data-filter]').forEach(ch => {
         ch.classList.toggle('active', docIdx >= 0 && docPages[docIdx].filter === ch.dataset.filter);
       });
-
       document.getElementById('docThumbs').innerHTML = docPages.map((p, i) => `
         <div class="thumb-item ${i === docIdx ? 'active' : ''}" onclick="selectDocPage(${i})">
           <img src="${p.processedDataUrl || p.rawDataUrl}" alt="Trang ${i + 1}" />
@@ -1799,49 +2533,50 @@
         </div>
       `).join('');
     }
-
-    function selectDocPage(i) {
-      docIdx = i;
-      docShowCamera = false;
-      renderDocState();
-    }
-    function deleteDocPage(i) {
-      docPages.splice(i, 1);
-      docIdx = Math.min(docIdx, docPages.length - 1);
-      renderDocState();
-    }
-    function saveCurrentDocImage() {
-      if (docIdx < 0) return;
-      savePng(docPages[docIdx].processedDataUrl, `scan_page_${docIdx + 1}_${Date.now()}.png`);
-    }
-    function saveDocOcrTxt() {
-      const txt = document.getElementById('docOcrText').innerText;
-      if (txt) saveTxt(txt, `ocr_${Date.now()}.txt`);
-    }
+    function selectDocPage(i) { docIdx = i; docShowCamera = false; renderDocState(); }
+    function deleteDocPage(i) { docPages.splice(i, 1); docIdx = Math.min(docIdx, docPages.length - 1); renderDocState(); }
+    function saveCurrentDocImage() { if (docIdx >= 0) savePng(docPages[docIdx].processedDataUrl, `scan_page_${docIdx + 1}_${Date.now()}.png`); }
+    function saveDocOcrTxt() { const txt = document.getElementById('docOcrText').innerText; if (txt) saveTxt(txt, `ocr_${Date.now()}.txt`); }
 
     async function runDocOcr() {
       if (docIdx < 0) return;
       const btn = document.getElementById('btnDocOcr');
+      const abortBtn = document.getElementById('btnDocAbort');
       const panel = document.getElementById('docResultPanel');
       const out = document.getElementById('docOcrText');
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span> Đang quét...';
+      abortBtn.classList.remove('hidden');
       panel.classList.remove('hidden');
       out.classList.remove('error');
       out.textContent = 'Đang trích xuất văn bản...';
+      document.getElementById('docTelemetry').classList.add('hidden');
+
+      const uploadImg = await compressDataUrl(docPages[docIdx].processedDataUrl, 1600, 0.84);
+      const kb = dataUrlKb(uploadImg);
+
       try {
-        const text = await callGemini({
-          prompt: 'Hãy trích xuất CHÍNH XÁC toàn bộ văn bản trong ảnh tài liệu này, giữ nguyên bố cục dòng và bảng nếu có. Không thêm lời giải thích thừa.',
-          imageDataUrl: docPages[docIdx].processedDataUrl
+        const res = await callGeminiStream({
+          prompt: 'Trích xuất CHÍNH XÁC toàn bộ văn bản trong ảnh tài liệu này, giữ nguyên bố cục dòng và bảng nếu có. Không thêm lời giải thích thừa.',
+          imageDataUrl: uploadImg,
+          modelOverride: cfg.proModel || cfg.fastModel,
+          maxOutputTokens: 4096,
+          abortKey: 'doc',
+          onChunk: (full, _, ttft) => {
+            out.textContent = full;
+            setTelemetry('docTelemetry', `⚡ Chữ đầu ${(ttft/1000).toFixed(2)}s · ${kb} KB · đang stream...`, 'fast');
+          }
         });
-        out.textContent = text;
-        addHistory('doc', 'OCR tài liệu', text);
+        out.textContent = res.text;
+        setTelemetry('docTelemetry', `⚡ Chữ đầu ${(res.ttftMs/1000).toFixed(2)}s · Tổng ${(res.totalMs/1000).toFixed(2)}s · ${kb} KB · ${res.model}`, 'fast');
+        addHistory('doc', 'OCR tài liệu', res.text);
       } catch (e) {
-        out.classList.add('error');
-        out.textContent = e.message;
+        if (!e.isAbort) { out.classList.add('error'); out.textContent = e.message; }
+        else out.textContent = 'Đã hủy.';
       } finally {
         btn.disabled = false;
         btn.textContent = 'Trích xuất OCR';
+        abortBtn.classList.add('hidden');
       }
     }
 
@@ -1851,69 +2586,177 @@
       openSheet('translate');
       switchTransTab('text');
       document.getElementById('transInputText').value = txt;
-      runTextTranslate();
+      runTextTranslate(true);
     }
 
-    // ============== 2. NHẬN DẠNG VẬT THỂ ==============
-    function resetObj() {
-      objImageData = null;
-      objLastAnswer = '';
-      document.getElementById('objVideo').classList.remove('hidden');
+    // ============== 2. NHẬN DẠNG VẬT THỂ (RICH ENCYCLOPEDIA) ==============
+    const OBJ_PROMPTS = {
+      general: `Nhận dạng vật thể trong ảnh như một bách khoa toàn thư thực dụng bằng tiếng Việt. Trình bày ngắn gọn, sắc nét theo Markdown:
+### [Tên tiếng Việt] — \`[Mã model / Tên tiếng Anh]\`
+- **Phân loại:** ... (độ chắc chắn: Cao / Trung bình / Thấp)
+- **Đặc điểm nhận dạng:** đọc đúng chữ/ký hiệu/logo nhìn thấy; nêu rõ nếu chỗ nào bị mờ
+- **Công dụng & thông số chính:** ...
+- **Lưu ý thực tế:** cách dùng, bảo quản hoặc cảnh báo`,
+
+      tech: `Bạn là kỹ sư điện–điện tử công nghiệp giàu kinh nghiệm. Phân tích kỹ linh kiện / thiết bị / tem nhãn / bo mạch trong ảnh theo Markdown:
+### [Tên linh kiện / thiết bị] — \`[Mã model / Ký hiệu IC]\`
+- **Hãng / Phân loại:** ... (độ chắc chắn: Cao / Trung bình / Thấp)
+- **Chữ / ký hiệu đọc được trên thân & tem:** ... (ghi nguyên văn, không bịa chỗ mờ)
+- **Thông số chính:** điện áp (V), dòng điện (A), công suất (W/kW), tần số (Hz), trị số (Ω/µF/mH), chuẩn bảo vệ (IP) nếu đọc được hoặc theo datasheet phổ biến
+- **Chức năng & chân/đầu nối chính:** ...
+- **Kiểm tra nhanh & tương đương:** cách đo kiểm sơ bộ (VOM/thông mạch) và gợi ý mã thay thế phổ biến nếu chắc chắn
+- **Lưu ý an toàn:** cảnh báo điện áp, cực tính, tải nhiệt`,
+
+      product: `Nhận dạng sản phẩm / hàng hóa / bao bì trong ảnh theo Markdown tiếng Việt:
+### [Tên sản phẩm] — \`[Thương hiệu / Mã]\`
+- **Loại & xuất xứ đọc được:** ... (độ chắc chắn: Cao / Trung bình / Thấp)
+- **Thành phần / chất liệu chính:** ...
+- **Công dụng & ưu điểm thực tế:** ...
+- **Cách bảo quản & lưu ý khi chọn mua / sử dụng:** ...`,
+
+      nature: `Nhận dạng thực vật / động vật / côn trùng / nấm trong ảnh theo Markdown tiếng Việt:
+### [Tên thường gọi] — \`[Tên khoa học]\`
+- **Họ / Phân nhóm:** ... (độ chắc chắn: Cao / Trung bình / Thấp)
+- **Đặc điểm nhận dạng:** hình dáng, màu sắc, dấu hiệu phân biệt loài tương tự
+- **Độc tính & mức độ an toàn:** ghi rõ nếu có nguy cơ kích ứng/độc (hoặc chưa đủ góc chụp để khẳng định)
+- **Công dụng / chăm sóc cơ bản:** ánh sáng, nước, môi trường sống`,
+
+      foodmed: `Phân tích nhãn thực phẩm / thực phẩm bổ sung / thuốc trong ảnh theo Markdown tiếng Việt:
+### [Tên sản phẩm] — \`[Hoạt chất / Dòng]\`
+- **Phân loại & mục đích ghi trên nhãn:** ... (độ chắc chắn: Cao / Trung bình / Thấp)
+- **Thành phần / hàm lượng đọc được:** ... (chỉ ghi đúng thông tin thấy trong ảnh, nêu rõ phần mờ)
+- **Hướng dẫn sử dụng & bảo quản trên bao bì:** ...
+- **Lưu ý quan trọng:** cảnh báo dị ứng/chống chỉ định cơ bản; ghi 1 dòng rằng thông tin tham khảo từ nhãn, không thay thế tư vấn bác sĩ/dược sĩ.`
+    };
+
+    function setObjDomain(dom) {
+      objDomain = dom;
+      document.querySelectorAll('#objDomainRow .chip').forEach(c => c.classList.toggle('active', c.dataset.domain === dom));
+    }
+
+    function toggleObjCrop() {
+      objCrop = !objCrop;
+      document.getElementById('chipObjCrop').classList.toggle('active', objCrop);
+      document.getElementById('objCropGuide').classList.toggle('hidden', !objCrop);
+    }
+
+    function showObjCamera() {
       document.getElementById('objPreview').classList.add('hidden');
+      document.getElementById('objVideo').classList.remove('hidden');
+      if (objCrop) document.getElementById('objCropGuide').classList.remove('hidden');
+    }
+
+    function resetObj() {
+      abortActive('obj');
+      objRawDataUrl = null;
+      objLastAnswer = '';
+      showObjCamera();
       document.getElementById('objResultPanel').classList.add('hidden');
       document.getElementById('objFollowOut').classList.add('hidden');
     }
 
-    async function processObjImage(dataUrl) {
-      objImageData = dataUrl;
+    async function processObjImage(dataUrl, deepMode = false) {
       document.getElementById('objVideo').classList.add('hidden');
+      document.getElementById('objCropGuide').classList.add('hidden');
       const prev = document.getElementById('objPreview');
       prev.src = dataUrl;
       prev.classList.remove('hidden');
+
       const panel = document.getElementById('objResultPanel');
       const out = document.getElementById('objResultText');
+      const abortBtn = document.getElementById('btnObjAbort');
       panel.classList.remove('hidden');
+      abortBtn.classList.remove('hidden');
       out.classList.remove('error');
-      out.textContent = 'Đang nhận dạng vật thể...';
+      out.innerHTML = '<p>Đang nhận dạng vật thể...</p>';
+      document.getElementById('objTelemetry').classList.add('hidden');
       document.getElementById('objFollowOut').classList.add('hidden');
+
+      const kb = dataUrlKb(dataUrl);
+      const basePrompt = OBJ_PROMPTS[objDomain] || OBJ_PROMPTS.general;
+      const prompt = deepMode
+        ? basePrompt + '\n\n(Chế độ phân tích SÂU: giải thích cặn kẽ hơn các chi tiết kỹ thuật, thông số, cách phân biệt model gần giống và ứng dụng thực tế.)'
+        : basePrompt;
+      const targetModel = deepMode ? (cfg.proModel || cfg.fastModel) : cfg.fastModel;
+
       try {
-        const text = await callGemini({
-          prompt: `Bạn là bách khoa toàn thư kỹ thuật & đời sống bằng tiếng Việt. Hãy nhận dạng chính xác vật thể/thiết bị/mã linh kiện/cây cối/sản phẩm trong ảnh và trình bày ngắn gọn, rõ ràng gồm:
-- Tên gọi (kèm mã model/tên khoa học nếu đọc được)
-- Phân loại
-- Đặc điểm & thông số chính
-- Công dụng / lưu ý thực tế`,
-          imageDataUrl: dataUrl
+        const res = await callGeminiStream({
+          systemInstruction: 'Bạn trả lời chính xác, thực tế, không bịa đặt mã số hay thông số khi ảnh mờ. Dùng tiếng Việt tự nhiên, súc tích.',
+          prompt,
+          imageDataUrl: dataUrl,
+          modelOverride: targetModel,
+          forceThinkingDefault: deepMode,
+          maxOutputTokens: deepMode ? 1800 : 850,
+          abortKey: 'obj',
+          onChunk: (full, _, ttft) => {
+            objLastAnswer = full;
+            out.innerHTML = renderRichText(full);
+            setTelemetry('objTelemetry', `⚡ Chữ đầu ${(ttft/1000).toFixed(2)}s · ${kb} KB · đang stream...`, 'fast');
+          }
         });
-        objLastAnswer = text;
-        out.textContent = text;
-        addHistory('obj', 'Nhận dạng vật thể', text);
+        objLastAnswer = res.text;
+        out.innerHTML = renderRichText(res.text);
+        setTelemetry('objTelemetry', `⚡ ${(res.ttftMs/1000).toFixed(2)}s chữ đầu · Tổng ${(res.totalMs/1000).toFixed(2)}s · ${kb} KB · ${res.model}${deepMode ? ' (Sâu)' : ''}`, 'fast');
+        addHistory('obj', `Nhận dạng (${objDomain}${deepMode ? ' · sâu' : ''})`, stripMarkdown(res.text));
       } catch (e) {
-        out.classList.add('error');
-        out.textContent = e.message;
+        if (!e.isAbort) {
+          out.classList.add('error');
+          out.textContent = e.message;
+        } else {
+          out.innerHTML = '<p>Đã hủy nhận dạng.</p>';
+        }
+      } finally {
+        abortBtn.classList.add('hidden');
       }
+    }
+
+    async function rerunObjDeep() {
+      if (!objRawDataUrl) { toast('Chụp hoặc chọn ảnh trước'); return; }
+      await processObjImage(objRawDataUrl, true);
+    }
+
+    function searchDetectedObject() {
+      if (!objLastAnswer) return;
+      const firstLine = objLastAnswer.split(/\r?\n/).find(l => l.trim().length > 0) || '';
+      const q = firstLine.replace(/^#{1,4}\s+/, '').replace(/[`*]/g, '').replace(/[—–-].*$/, '').trim().slice(0, 80) || stripMarkdown(objLastAnswer).slice(0, 60);
+      openExternal('https://www.google.com/search?q=' + encodeURIComponent(q));
+    }
+
+    function quickObjFollow(question) {
+      document.getElementById('objFollowInput').value = question;
+      askObjFollowUp();
     }
 
     async function askObjFollowUp() {
       const q = document.getElementById('objFollowInput').value.trim();
-      if (!q || !objImageData) return;
+      if (!q || !objRawDataUrl) return;
       const out = document.getElementById('objFollowOut');
+      const imgSmall = await compressDataUrl(objRawDataUrl, 960, 0.74);
       out.classList.remove('hidden', 'error');
-      out.textContent = 'Đang trả lời...';
+      out.innerHTML = '<p>Đang trả lời...</p>';
       try {
-        const text = await callGemini({
-          prompt: `Dựa trên ảnh này và nhận định trước đó:\n${objLastAnswer}\n\nCâu hỏi người dùng: ${q}\nHãy trả lời súc tích, chính xác bằng tiếng Việt.`,
-          imageDataUrl: objImageData
+        const res = await callGeminiStream({
+          prompt: `Dựa trên ảnh và nhận định trước:\n${objLastAnswer.slice(0, 1800)}\n\nCâu hỏi: ${q}\nTrả lời ngắn gọn, chính xác bằng tiếng Việt (Markdown).`,
+          imageDataUrl: imgSmall,
+          maxOutputTokens: 900,
+          abortKey: 'obj',
+          onChunk: (full) => { out.innerHTML = renderRichText(full); }
         });
-        out.textContent = text;
+        out.innerHTML = renderRichText(res.text);
         document.getElementById('objFollowInput').value = '';
       } catch (e) {
-        out.classList.add('error');
-        out.textContent = e.message;
+        if (!e.isAbort) { out.classList.add('error'); out.textContent = e.message; }
       }
     }
 
-    // ============== 3. DỊCH TIẾNG VIỆT ==============
+    // ============== 3. DỊCH TIẾNG VIỆT (STREAMING + GLOSSARY + CACHE) ==============
+    const TRANS_DOMAIN_RULES = {
+      general: 'Dịch tự nhiên, trôi chảy, đúng ngữ cảnh đời sống.',
+      ui: 'Đây là giao diện ứng dụng / camera. Dịch thật ngắn gọn, chuẩn thuật ngữ UI tiếng Việt (VD: Phơi sáng, Khẩu độ, Màn trập, Cân bằng trắng, Chống rung, Chụp liên tiếp). Giữ nguyên ký hiệu ISO, HDR, EV, FPS, 4K, RAW.',
+      tech: 'Đây là tài liệu/nhãn kỹ thuật điện–điện tử/công nghiệp. Dịch chính xác chuyên ngành (biến tần, khởi động từ, rơ-le nhiệt, aptomat, đấu sao–tam giác, cảm biến, tụ bù, cực tính). Giữ nguyên mã linh kiện và đơn vị V, A, W, kW, Hz, Ω, µF, mH, IPxx, NO/NC/COM.',
+      label: 'Đây là nhãn sản phẩm / bao bì / thuốc. Dịch sát nghĩa từng mục thông số, thành phần, NSX/HSD, cảnh báo an toàn, không lược bỏ con số.'
+    };
+
     function switchTransTab(mode) {
       document.getElementById('tabTransCam').classList.toggle('active', mode === 'cam');
       document.getElementById('tabTransText').classList.toggle('active', mode === 'text');
@@ -1921,8 +2764,86 @@
       document.getElementById('transTextBox').classList.toggle('hidden', mode !== 'text');
     }
 
+    function setTransDomain(dom) {
+      transDomain = dom;
+      document.querySelectorAll('#transDomainRow .chip').forEach(c => c.classList.toggle('active', c.dataset.tdom === dom));
+    }
+
+    function setTransOutputMode(mode) {
+      transOutputMode = mode;
+      document.getElementById('chipTransFast').classList.toggle('active', mode === 'fast');
+      document.getElementById('chipTransBi').classList.toggle('active', mode === 'bilingual');
+    }
+
+    function toggleTransCrop() {
+      transCrop = !transCrop;
+      document.getElementById('chipTransCrop').classList.toggle('active', transCrop);
+      document.getElementById('transCropGuide').classList.toggle('hidden', !transCrop);
+    }
+    function toggleTransEnhance() {
+      transEnhance = !transEnhance;
+      document.getElementById('chipTransEnhance').classList.toggle('active', transEnhance);
+    }
+    function toggleAutoSpeak() {
+      transAutoSpeak = !transAutoSpeak;
+      document.getElementById('chipTransAutoSpeak').classList.toggle('active', transAutoSpeak);
+    }
+    function showTransCamera() {
+      document.getElementById('transPreview').classList.add('hidden');
+      document.getElementById('transVideo').classList.remove('hidden');
+      if (transCrop) document.getElementById('transCropGuide').classList.remove('hidden');
+    }
+    function swapTransLangs() {
+      const s = document.getElementById('transSrcLang');
+      const d = document.getElementById('transDstLang');
+      const oldS = s.value;
+      const oldD = d.value;
+      if (oldS === 'Tự nhận diện') {
+        s.value = oldD;
+        d.value = oldD === 'Tiếng Việt' ? 'Tiếng Anh' : 'Tiếng Việt';
+      } else {
+        const dHas = Array.from(d.options).some(o => o.value === oldS);
+        s.value = oldD;
+        if (dHas) d.value = oldS;
+      }
+      toast(`${s.value} → ${d.value}`);
+    }
+
+    function buildGlossaryHint(text) {
+      if (!text) return '';
+      const lower = text.toLowerCase();
+      const hits = [];
+      for (const [k, v] of Object.entries(OFFLINE_GLOSSARY)) {
+        if (hits.length >= 12) break;
+        if (k.length >= 2 && (lower.includes(k) || text.includes(k))) {
+          hits.push(`${k} = ${v}`);
+        }
+      }
+      return hits.length ? `\nGợi ý thuật ngữ chuẩn: ${hits.join('; ')}.` : '';
+    }
+
+    function parseBilingualStream(full) {
+      const tIdx = full.indexOf('[[TRANS]]');
+      const oIdx = full.indexOf('[[ORIG]]');
+      if (tIdx >= 0) {
+        const afterT = full.slice(tIdx + 9);
+        if (oIdx > tIdx) {
+          return {
+            trans: full.slice(tIdx + 9, oIdx).trim(),
+            orig: full.slice(oIdx + 8).trim()
+          };
+        }
+        return { trans: afterT.trim(), orig: '' };
+      }
+      if (oIdx >= 0) {
+        return { trans: full.slice(0, oIdx).trim(), orig: full.slice(oIdx + 8).trim() };
+      }
+      return { trans: full.trim(), orig: '' };
+    }
+
     async function processTransImage(dataUrl) {
       document.getElementById('transVideo').classList.add('hidden');
+      document.getElementById('transCropGuide').classList.add('hidden');
       const prev = document.getElementById('transPreview');
       prev.src = dataUrl;
       prev.classList.remove('hidden');
@@ -1935,65 +2856,161 @@
       const out = document.getElementById('transResultText');
       const origWrap = document.getElementById('transOrigWrap');
       const origOut = document.getElementById('transOrigText');
+      const abortBtn = document.getElementById('btnTransAbort');
+      document.getElementById('transAiUpgradeRow').classList.add('hidden');
+
       panel.classList.remove('hidden');
       origWrap.classList.add('hidden');
+      abortBtn.classList.remove('hidden');
       out.classList.remove('error');
-      out.textContent = 'Đang đọc và dịch ảnh...';
+      out.textContent = 'Đang dịch...';
+      document.getElementById('transTelemetry').classList.add('hidden');
+
+      const kb = dataUrlKb(dataUrl);
+      const domRule = TRANS_DOMAIN_RULES[transDomain] || TRANS_DOMAIN_RULES.general;
+      const isBi = transOutputMode === 'bilingual';
+
+      const prompt = isBi
+        ? `Đọc chữ trong ảnh (nguồn: ${src}) và dịch sang ${dst}. ${domRule}
+Xuất ĐÚNG định dạng sau (bản dịch PHẢI đứng trước để hiển thị nhanh):
+[[TRANS]]
+<chỉ bản dịch giữ nguyên cấu trúc dòng>
+[[ORIG]]
+<ngôn ngữ gốc phát hiện + văn bản gốc>`
+        : `Đọc toàn bộ chữ trong ảnh (nguồn: ${src}) và CHỈ trả về bản dịch sang ${dst}, giữ nguyên cấu trúc dòng/mục. ${domRule} Không viết lại bản gốc, không giải thích thừa.`;
 
       try {
-        const raw = await callGemini({
-          prompt: `Đọc toàn bộ văn bản trong ảnh (ngôn ngữ nguồn: ${src}) và dịch tự nhiên, chuẩn xác sang ${dst}, giữ nguyên cấu trúc dòng/mục/giao diện. Trả về đúng JSON theo cấu trúc:
-{"detected_language": "...", "original_text": "...", "translated_text": "..."}`,
+        const res = await callGeminiStream({
+          systemInstruction: `Bạn là biên dịch viên chuyên nghiệp sang ${dst}. Chính xác, ngắn gọn, tự nhiên.`,
+          prompt,
           imageDataUrl: dataUrl,
-          jsonMode: true
+          maxOutputTokens: isBi ? 1500 : 850,
+          abortKey: 'trans',
+          onChunk: (full, _, ttft) => {
+            if (isBi) {
+              const p = parseBilingualStream(full);
+              out.textContent = p.trans || 'Đang dịch...';
+              if (p.orig) {
+                origOut.textContent = p.orig;
+                origWrap.classList.remove('hidden');
+              }
+            } else {
+              out.textContent = full;
+            }
+            setTelemetry('transTelemetry', `⚡ Chữ đầu ${(ttft/1000).toFixed(2)}s · ${kb} KB · đang stream...`, 'fast');
+          }
         });
-        const parsed = JSON.parse(raw);
-        lastTransResult = parsed.translated_text || raw;
-        out.textContent = lastTransResult;
-        if (parsed.original_text) {
-          origOut.textContent = `[${parsed.detected_language || src}]\n${parsed.original_text}`;
-          origWrap.classList.remove('hidden');
+
+        if (isBi) {
+          const p = parseBilingualStream(res.text);
+          lastTransResult = p.trans || res.text;
+          out.textContent = lastTransResult;
+          if (p.orig) {
+            origOut.textContent = p.orig;
+            origWrap.classList.remove('hidden');
+          }
+        } else {
+          lastTransResult = res.text;
+          out.textContent = lastTransResult;
         }
-        addHistory('translate', `Dịch ảnh → ${dst}`, lastTransResult);
+        setTelemetry('transTelemetry', `⚡ Chữ đầu ${(res.ttftMs/1000).toFixed(2)}s · Tổng ${(res.totalMs/1000).toFixed(2)}s · ${kb} KB · ${res.model}`, 'fast');
+        addHistory('translate', `Dịch ảnh → ${dst} (${transDomain})`, lastTransResult);
+        if (transAutoSpeak) speakTrans();
       } catch (e) {
-        out.classList.add('error');
-        out.textContent = e.message;
+        if (!e.isAbort) { out.classList.add('error'); out.textContent = e.message; }
+        else out.textContent = 'Đã hủy dịch.';
+      } finally {
+        abortBtn.classList.add('hidden');
       }
     }
 
-    async function runTextTranslate() {
+    async function runTextTranslate(skipOfflineAndCache = false) {
       const text = document.getElementById('transInputText').value.trim();
       if (!text) return;
+      lastTransInputText = text;
       const src = document.getElementById('transSrcLang').value;
       const dst = document.getElementById('transDstLang').value;
       lastTransLangCode = langNameToCode(dst);
 
-      const btn = document.getElementById('btnTransTextRun');
       const panel = document.getElementById('transResultPanel');
       const out = document.getElementById('transResultText');
-      document.getElementById('transOrigWrap').classList.add('hidden');
+      const origWrap = document.getElementById('transOrigWrap');
+      const upgradeRow = document.getElementById('transAiUpgradeRow');
+      const abortBtn = document.getElementById('btnTransAbort');
+      const btn = document.getElementById('btnTransTextRun');
+
+      origWrap.classList.add('hidden');
+      upgradeRow.classList.add('hidden');
       panel.classList.remove('hidden');
       out.classList.remove('error');
+
+      // 1. Instant offline glossary match for short UI/tech terms -> Tiếng Việt
+      if (!skipOfflineAndCache && dst === 'Tiếng Việt') {
+        const keyTrim = text.trim();
+        const hit = OFFLINE_GLOSSARY[keyTrim] || OFFLINE_GLOSSARY[keyTrim.toLowerCase()];
+        if (hit) {
+          lastTransResult = hit;
+          out.textContent = hit;
+          setTelemetry('transTelemetry', '⚡ Từ điển offline · 0 ms (không tốn API)', 'cache');
+          upgradeRow.classList.remove('hidden');
+          if (transAutoSpeak) speakTrans();
+          return;
+        }
+      }
+
+      // 2. Local translation cache check
+      const cacheKey = `${src}|${dst}|${transDomain}|${text}`;
+      if (!skipOfflineAndCache && transCache[cacheKey]) {
+        lastTransResult = transCache[cacheKey];
+        out.textContent = lastTransResult;
+        setTelemetry('transTelemetry', '⚡ Bộ nhớ đệm (Cache) · 0 ms', 'cache');
+        upgradeRow.classList.remove('hidden');
+        if (transAutoSpeak) speakTrans();
+        return;
+      }
+
+      const domRule = TRANS_DOMAIN_RULES[transDomain] || TRANS_DOMAIN_RULES.general;
+      const hint = dst === 'Tiếng Việt' ? buildGlossaryHint(text) : '';
       out.textContent = 'Đang dịch...';
+      document.getElementById('transTelemetry').classList.add('hidden');
       btn.disabled = true;
+      abortBtn.classList.remove('hidden');
+
       try {
-        const res = await callGemini({
-          prompt: `Dịch nội dung sau từ ${src} sang ${dst}. Giữ nguyên thuật ngữ kỹ thuật/mã lệnh khi cần, không thêm bình luận thừa:\n\n${text}`
+        const res = await callGeminiStream({
+          systemInstruction: `Bạn dịch chính xác sang ${dst}. ${domRule} Không thêm bình luận hay mở đầu.`,
+          prompt: `Dịch từ ${src} sang ${dst}:${hint}\n\n${text}`,
+          modelOverride: skipOfflineAndCache ? (cfg.proModel || cfg.fastModel) : cfg.fastModel,
+          maxOutputTokens: 1200,
+          abortKey: 'trans',
+          onChunk: (full, _, ttft) => {
+            out.textContent = full;
+            setTelemetry('transTelemetry', `⚡ Chữ đầu ${(ttft/1000).toFixed(2)}s · đang stream...`, 'fast');
+          }
         });
-        lastTransResult = res;
-        out.textContent = res;
-        addHistory('translate', `Dịch văn bản → ${dst}`, res);
+        lastTransResult = res.text;
+        out.textContent = res.text;
+        setTransCache(cacheKey, res.text);
+        setTelemetry('transTelemetry', `⚡ Chữ đầu ${(res.ttftMs/1000).toFixed(2)}s · Tổng ${(res.totalMs/1000).toFixed(2)}s · ${res.model}`, 'fast');
+        addHistory('translate', `Dịch → ${dst}`, res.text);
+        if (transAutoSpeak) speakTrans();
       } catch (e) {
-        out.classList.add('error');
-        out.textContent = e.message;
+        if (!e.isAbort) { out.classList.add('error'); out.textContent = e.message; }
+        else out.textContent = 'Đã hủy dịch.';
       } finally {
         btn.disabled = false;
+        abortBtn.classList.add('hidden');
       }
     }
 
-    function speakTrans() {
-      speakText(lastTransResult, lastTransLangCode);
+    function upgradeLastTransWithAi() {
+      if (lastTransInputText) {
+        document.getElementById('transInputText').value = lastTransInputText;
+        runTextTranslate(true);
+      }
     }
+
+    function speakTrans() { speakText(lastTransResult, lastTransLangCode); }
 
     // ============== 4. QUÉT MÃ QR ==============
     let barcodeDetector = null;
@@ -2032,20 +3049,12 @@
           ctx.drawImage(video, 0, 0, w, h);
           const imgData = ctx.getImageData(0, 0, w, h);
           const code = window.jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
-          if (code && code.data) {
-            handleQrDecoded(code.data, 'jsQR');
-          }
+          if (code && code.data) handleQrDecoded(code.data, 'jsQR');
         }
-      }, 280);
+      }, 260);
     }
 
-    function stopQrLoop() {
-      if (qrLoopTimer) {
-        clearInterval(qrLoopTimer);
-        qrLoopTimer = null;
-      }
-    }
-
+    function stopQrLoop() { if (qrLoopTimer) { clearInterval(qrLoopTimer); qrLoopTimer = null; } }
     function toggleQrLive() {
       qrPaused = !qrPaused;
       document.getElementById('btnQrPause').textContent = qrPaused ? 'Quét tiếp' : 'Tạm dừng';
@@ -2057,10 +3066,7 @@
         if (barcodeDetector) {
           try {
             const codes = await barcodeDetector.detect(img);
-            if (codes?.[0]?.rawValue) {
-              handleQrDecoded(codes[0].rawValue, 'BarcodeDetector');
-              return;
-            }
+            if (codes?.[0]?.rawValue) { handleQrDecoded(codes[0].rawValue, 'BarcodeDetector'); return; }
           } catch (_) {}
         }
         if (window.jsQR) {
@@ -2071,19 +3077,15 @@
           ctx.drawImage(img, 0, 0);
           const d = ctx.getImageData(0, 0, img.width, img.height);
           const code = window.jsQR(d.data, img.width, img.height);
-          if (code?.data) {
-            handleQrDecoded(code.data, 'jsQR');
-            return;
-          }
+          if (code?.data) { handleQrDecoded(code.data, 'jsQR'); return; }
         }
-        // Fallback Gemini Vision
         await decodeQrViaAi(dataUrl);
       };
       img.src = dataUrl;
     }
 
     async function captureQrAiFallback() {
-      const dataUrl = captureVideoFrame(document.getElementById('qrVideo'));
+      const dataUrl = captureVideoFrame(document.getElementById('qrVideo'), { maxSide: 1080, quality: 0.82 });
       if (!dataUrl) { toast('Camera chưa sẵn sàng'); return; }
       triggerFlash();
       await decodeQrViaAi(dataUrl);
@@ -2113,7 +3115,7 @@
       const getField = (k) => {
         const re = new RegExp(`(?:^|;)${k}:((?:\\\\.|[^;])*)`, 'i');
         const m = raw.slice(5).match(re);
-        return m ? m[1].replace(/\\([;,:""\\])/g, '$1') : '';
+        return m ? m[1].replace(/\\([;,:"\\])/g, '$1') : '';
       };
       return {
         ssid: getField('S'),
@@ -2156,15 +3158,11 @@
       toast('Đã quét mã thành công');
     }
 
-    function escapeJs(s) {
-      return escapeHtml(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n'));
-    }
-
     function translateQrText() {
       openSheet('translate');
       switchTransTab('text');
       document.getElementById('transInputText').value = lastQrRaw;
-      runTextTranslate();
+      runTextTranslate(false);
     }
 
     function loadWifiAndOpen(ssid, pass, sec) {
@@ -2201,12 +3199,9 @@
             toast(`Đã nhận QR Wi-Fi: ${wifi.ssid}`);
           }
         } catch (_) {}
-      }, 400);
+      }, 380);
     }
-
-    function stopWifiScanLoop() {
-      if (wifiScanTimer) { clearInterval(wifiScanTimer); wifiScanTimer = null; }
-    }
+    function stopWifiScanLoop() { if (wifiScanTimer) { clearInterval(wifiScanTimer); wifiScanTimer = null; } }
 
     async function processWifiImage(dataUrl) {
       document.getElementById('wifiVideo').classList.add('hidden');
@@ -2220,9 +3215,10 @@
 {"ssid": "", "password": "", "security": "WPA"}
 security chỉ là một trong: WPA, WPA3, WEP, nopass.`,
           imageDataUrl: dataUrl,
-          jsonMode: true
+          jsonMode: true,
+          maxOutputTokens: 256
         });
-        const info = JSON.parse(raw);
+        const info = extractJsonObject(raw);
         if (info.ssid) document.getElementById('wifiSsid').value = info.ssid;
         if (info.password) document.getElementById('wifiPass').value = info.password;
         if (info.security) document.getElementById('wifiSec').value = info.security;
@@ -2238,14 +3234,9 @@ security chỉ là một trong: WPA, WPA3, WEP, nopass.`,
       const pass = document.getElementById('wifiPass').value;
       const sec = document.getElementById('wifiSec').value;
       if (!ssid) { toast('Nhập tên mạng Wi-Fi trước'); return; }
-      if (hasAndroid()) {
-        window.AndroidBridge.connectWifi(ssid, pass, sec);
-      } else {
-        copyValue(pass || ssid);
-        toast('Đã copy mật khẩu Wi-Fi');
-      }
+      if (hasAndroid()) window.AndroidBridge.connectWifi(ssid, pass, sec);
+      else { copyValue(pass || ssid); toast('Đã copy mật khẩu Wi-Fi'); }
     }
-
     function openNativeWifiSettings() {
       if (hasAndroid()) window.AndroidBridge.openWifiSettings();
       else toast('Mở cài đặt Wi-Fi trên thiết bị');
@@ -2267,9 +3258,7 @@ security chỉ là một trong: WPA, WPA3, WEP, nopass.`,
       const qr = window.qrcode(0, 'M');
       qr.addData(payload);
       qr.make();
-      const size = 240;
-      const count = qr.getModuleCount();
-      const margin = 16;
+      const size = 240, count = qr.getModuleCount(), margin = 16;
       const cell = (size - margin * 2) / count;
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -2280,9 +3269,7 @@ security chỉ là một trong: WPA, WPA3, WEP, nopass.`,
       ctx.fillStyle = '#000000';
       for (let r = 0; r < count; r++) {
         for (let c = 0; c < count; c++) {
-          if (qr.isDark(r, c)) {
-            ctx.fillRect(margin + c * cell, margin + r * cell, Math.ceil(cell), Math.ceil(cell));
-          }
+          if (qr.isDark(r, c)) ctx.fillRect(margin + c * cell, margin + r * cell, Math.ceil(cell), Math.ceil(cell));
         }
       }
       lastWifiQrDataUrl = canvas.toDataURL('image/png');
@@ -2290,11 +3277,7 @@ security chỉ là một trong: WPA, WPA3, WEP, nopass.`,
       host.appendChild(canvas);
       document.getElementById('wifiQrWrap').classList.remove('hidden');
     }
-
-    function saveWifiQrPng() {
-      if (!lastWifiQrDataUrl) return;
-      savePng(lastWifiQrDataUrl, `wifi_qr_${Date.now()}.png`);
-    }
+    function saveWifiQrPng() { if (lastWifiQrDataUrl) savePng(lastWifiQrDataUrl, `wifi_qr_${Date.now()}.png`); }
 
     // ============== SETTINGS TABS ==============
     function switchSetTab(mode) {
@@ -2306,9 +3289,7 @@ security chỉ là một trong: WPA, WPA3, WEP, nopass.`,
 
     // ============== INIT ==============
     loadState();
-    if (cfg.autoCam) {
-      startCamera();
-    }
+    if (cfg.autoCam) startCamera();
   </script>
 </body>
 </html>
