@@ -20,7 +20,6 @@ import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.util.Base64
 import android.view.HapticFeedbackConstants
-import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -48,6 +47,7 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
+    private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var cameraOutputUri: Uri? = null
@@ -59,6 +59,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private val appOriginHost = "appassets.androidplatform.net"
     private val appEntryUrl = "https://appassets.androidplatform.net/assets/index.html"
+    private val lightBgColor = Color.parseColor("#F4F5F7")
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -110,22 +111,29 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         callback.onReceiveValue(if (results.isEmpty()) null else results.toTypedArray())
     }
 
+    private fun applySystemBarStyle(dark: Boolean) {
+        val barColor = if (dark) Color.parseColor("#111318") else lightBgColor
+        @Suppress("DEPRECATION")
+        window.statusBarColor = barColor
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = barColor
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = !dark
+        insetsController.isAppearanceLightNavigationBars = !dark
+        if (::rootContainer.isInitialized) {
+            rootContainer.setBackgroundColor(barColor)
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Pure dark immersive chrome matching the scanner UI
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        @Suppress("DEPRECATION")
-        window.statusBarColor = Color.BLACK
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = Color.BLACK
-        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-        insetsController.isAppearanceLightStatusBars = false
-        insetsController.isAppearanceLightNavigationBars = false
+        applySystemBarStyle(dark = false)
 
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
+        rootContainer = FrameLayout(this).apply {
+            setBackgroundColor(lightBgColor)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -133,17 +141,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(lightBgColor)
             overScrollMode = View.OVER_SCROLL_NEVER
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
-        root.addView(webView)
-        setContentView(root)
+        rootContainer.addView(webView)
+        setContentView(rootContainer)
 
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, windowInsets ->
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { v, windowInsets ->
             val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
             )
@@ -283,11 +291,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         })
 
-        // Pre-request camera permission once if not granted for immediate live viewfinder
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        }
-
         webView.loadUrl(appEntryUrl)
     }
 
@@ -378,6 +381,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun isAndroidApp(): Boolean = true
 
         @JavascriptInterface
+        fun setSystemBarTheme(isDark: Boolean) {
+            runOnUiThread { applySystemBarStyle(isDark) }
+        }
+
+        @JavascriptInterface
         fun hasCameraPermission(): Boolean {
             return ContextCompat.checkSelfPermission(
                 this@MainActivity,
@@ -465,13 +473,23 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun saveText(content: String, filename: String): Boolean {
+            val safeName = if (filename.endsWith(".txt", true)) filename else "$filename.txt"
+            val b64 = Base64.encodeToString(content.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            return saveBinaryFile(b64, safeName, "text/plain")
+        }
+
+        @JavascriptInterface
+        fun saveBinaryFile(base64Data: String, filename: String, mimeType: String): Boolean {
             return try {
-                val safeName = if (filename.endsWith(".txt", true)) filename else "$filename.txt"
-                val bytes = content.toByteArray(Charsets.UTF_8)
+                val commaIdx = base64Data.indexOf(',')
+                val rawB64 = if (commaIdx >= 0) base64Data.substring(commaIdx + 1) else base64Data
+                val bytes = Base64.decode(rawB64, Base64.DEFAULT)
+                val safeMime = mimeType.ifBlank { "application/octet-stream" }
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     val values = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, safeName)
-                        put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                        put(MediaStore.Downloads.DISPLAY_NAME, filename)
+                        put(MediaStore.Downloads.MIME_TYPE, safeMime)
                         put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/SmartLensAI")
                         put(MediaStore.Downloads.IS_PENDING, 1)
                     }
@@ -488,7 +506,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                         "SmartLensAI"
                     ).apply { mkdirs() }
-                    FileOutputStream(File(dir, safeName)).use { it.write(bytes) }
+                    FileOutputStream(File(dir, filename)).use { it.write(bytes) }
                     true
                 }
             } catch (e: Exception) {
@@ -520,9 +538,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         }
                         startActivity(intent)
                         return@runOnUiThread
-                    } catch (_: Exception) {
-                        // Fallback below for OEM ROMs without ACTION_WIFI_ADD_NETWORKS
-                    }
+                    } catch (_: Exception) {}
                 }
                 try {
                     Toast.makeText(

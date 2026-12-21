@@ -1,24 +1,20 @@
-# Smart Lens AI — Android APK Project (Kotlin WebView + GitHub Actions)
+# Smart Lens AI v1.2.0 — Giao diện sáng Quét (Light Bento UI)
 
-Dự án đóng gói ứng dụng **Smart Lens AI (Tiếng Việt)** thành file `.apk` cài trực tiếp trên Android mà không cần cài Android Studio trên máy tính.
+Ứng dụng quét tài liệu, dịch tiếng Việt, nhận dạng vật thể, ghép ID A4, xuất Word (`.docx`) và lưu kho Tệp cục bộ trên Android.
 
-## Tính năng tích hợp gốc Android
-- `WebViewAssetLoader` chạy trên origin bảo mật `https://appassets.androidplatform.net` → cấp quyền camera trực tiếp (`getUserMedia`) không bị lỗi `file://`.
-- **AndroidBridge (`@JavascriptInterface`)**:
-  - Lưu ảnh PNG quét tài liệu & QR Wi-Fi vào `Pictures/SmartLensAI` qua `MediaStore`.
-  - Lưu văn bản OCR `.txt` vào `Downloads/SmartLensAI`.
-  - Đọc văn bản tiếng Việt bằng `TextToSpeech` gốc của Android.
-  - Kết nối Wi-Fi bằng `ACTION_WIFI_ADD_NETWORKS` (Android 11+), tự sao chép mật khẩu & mở cài đặt Wi-Fi dự phòng trên các bản ROM không hỗ trợ hộp thoại thêm trực tiếp.
-  - Sao chép clipboard, chia sẻ native, rung phản hồi nhẹ, mở liên kết ngoài và đóng ứng dụng khi bấm nút `X`.
-- **Đầy đủ chức năng web app**: Quét tài liệu (hàng loạt, bộ lọc HD/Đen trắng/Tương phản, xoay 90°, OCR), Nhận dạng vật thể & hỏi đáp, Dịch tiếng Việt (ảnh + văn bản + nghe đọc), Quét mã QR (`BarcodeDetector` + `jsQR` + Gemini Vision dự phòng), Kết nối/Tạo QR Wi-Fi, Cài đặt & Lịch sử cục bộ.
+## Nâng cấp chính ở v1.2.0
+- **Giao diện sáng Bento ("Quét")**: nền sáng `#F4F5F7`, thanh trạng thái sáng (`windowLightStatusBar = true`), không chạy camera nền ở trang chủ giúp tiết kiệm pin và mở app nhanh hơn.
+- **Đầy đủ công cụ theo bố cục mới**:
+  - **Các tệp quét**: quét đa trang HD, bộ lọc Gốc/HD/Đen trắng/Tương phản, xoay 90°, OCR streaming, lưu PNG/Word/TXT và lưu vào kho Tệp.
+  - **Tìm kiếm bài thi**: chụp bài tập/câu hỏi theo môn học để AI giải từng bước.
+  - **Tẩy chữ viết tay (offline)**: lọc mực bút xanh/đỏ & làm trắng nền giấy bằng Canvas ngay trên máy (0 ms mạng), có nút xem gốc so sánh.
+  - **Ảnh thành Tài liệu (Word)**: OCR streaming vào khung soạn thảo và xuất tệp **`.docx`** chuẩn OOXML thuần JS (không cần thư viện ngoài), lưu trực tiếp vào `Downloads/SmartLensAI` qua `AndroidBridge.saveBinaryFile`.
+  - **Quét tài liệu ID**: chụp mặt trước + mặt sau theo khung tỷ lệ thẻ chuẩn `1.586:1` và ghép lên trang A4 (`1240×1754px`) sẵn sàng in.
+  - **Quét mã & Wi-Fi**: quét QR/Barcode (`BarcodeDetector` → `jsQR` → Gemini dự phòng) kèm tab Kết nối & Tạo QR Wi-Fi.
+  - **Dịch tiếng Việt** & **Phát hiện (Nhận dạng vật thể)** & **Trích xuất văn bản**: giữ nguyên toàn bộ tối ưu tốc độ `v1.1.0` (SSE streaming, tự tắt thinking, 208 thuật ngữ offline, cache 100 mục, 5 lĩnh vực bách khoa).
+  - **Tab Tệp (IndexedDB)**: lưu trữ tài liệu cục bộ lâu dài, tìm kiếm, lọc theo loại, xem chi tiết và xuất PNG/DOCX/Copy/Chia sẻ.
+- **Nút Camera vàng nổi** ở góc dưới phải (có thể chọn mở nhanh Tài liệu / Dịch / Phát hiện / QR / ID trong Cài đặt).
 
-## Build APK bằng GitHub Actions
-1. Tạo repository mới trên GitHub (ví dụ: `SmartLensAI`).
-2. Giải nén file zip và tải toàn bộ thư mục/file bên trong lên nhánh `main` (đảm bảo thư mục `.github/workflows/build-apk.yml` nằm đúng gốc repo).
-3. Vào tab **Actions** trên GitHub → chờ workflow **Build SmartLens AI APK** chạy xong (hoặc bấm **Run workflow**).
-4. Tải artifact **SmartLensAI-APK** về, giải nén lấy file `SmartLensAI-v1.0.0.apk` và cài đặt trên điện thoại.
-
-## Cấu hình sau khi cài
-1. Mở app → cấp quyền **Camera**.
-2. Bấm biểu tượng **Cài đặt** (góc dưới trái) → dán **Gemini API Key** (từ Google AI Studio).
-3. Mặc định dùng `gemini-3.8-flash`; có thể bấm **Tải danh sách model khả dụng** và **Kiểm tra API** để xác nhận model hoạt động với key của bạn.
+## Cách cập nhật & build APK
+1. Ghi đè toàn bộ nội dung trong `SmartLensAI-Android/` lên nhánh `main` của repository GitHub (cần cập nhật cả `MainActivity.kt`, `res/values/*`, `res/drawable/*`, `app/build.gradle.kts`, `.github/workflows/build-apk.yml` và `app/src/main/assets/index.html` để áp dụng thanh trạng thái sáng, icon mới và lưu tệp `.docx`).
+2. Vào tab **Actions** → tải artifact **SmartLensAI-APK** chứa `SmartLensAI-v1.2.0.apk`.

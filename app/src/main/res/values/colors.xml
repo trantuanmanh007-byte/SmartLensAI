@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="bg_light">#FFF4F5F7</color>
+    <color name="surface_white">#FFFFFFFF</color>
+    <color name="accent_yellow">#FFF7BC00</color>
+    <color name="text_primary">#FF191C24</color>
     <color name="black">#FF000000</color>
-    <color name="surface_dark">#FF0D0D10</color>
-    <color name="cyan_scan">#FF38D4FF</color>
-    <color name="white">#FFFFFFFF</color>
 </resources>
